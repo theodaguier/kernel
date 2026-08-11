@@ -144,8 +144,12 @@ Everything below is done once, in this order, and then never again.
 
 ### The repository on GitHub
 
+`bun run setup` offers all of this: it asks for the repository name and whether it is
+private, creates it, pushes, sets the two Convex variables from `.env.local`, asks for the
+production URL, and offers the first tag. By hand it is:
+
 ```
-gh repo create <owner>/<name> --private --source=. --push
+gh repo create <name> --source=. --private --push
 git tag -a v0.1.0 -m "First deploy." && git push origin v0.1.0
 ```
 
@@ -211,12 +215,17 @@ gh secret set CONVEX_DEPLOY_KEY        # Convex dashboard, Settings, Deploy keys
 gh secret set CLOUDFLARE_API_TOKEN     # Cloudflare, My Profile, API tokens, Edit Workers
 gh secret set CLOUDFLARE_ACCOUNT_ID    # Cloudflare, Workers overview, right-hand column
 
-gh variable set VITE_CONVEX_URL        # the .cloud URL, from .env.local but the PROD one
-gh variable set VITE_CONVEX_SITE_URL   # the same, ending in .site
-gh variable set PUBLIC_SITE_URL        # where the app is served from
+gh variable set VITE_CONVEX_URL        # the .cloud URL — setup copies it from .env.local
+gh variable set VITE_CONVEX_SITE_URL   # the same, ending in .site — likewise
+gh variable set PUBLIC_SITE_URL        # where the app is served from — setup asks
 
 gh variable set VITE_POSTHOG_KEY       # optional, and a variable rather than a secret
 ```
+
+**The three secrets are the ones `bun run setup` will not touch.** Each is a value only you
+have, and `gh secret set` prompts for it rather than taking it on a command line where it
+would land in a shell history. The three variables it does offer are values it already
+holds or can ask for in one word.
 
 **Secrets against variables is not a style choice.** The three `VITE_*` and `PUBLIC_SITE_URL`
 are variables because they are not secret, they are baked into a bundle anybody can read,

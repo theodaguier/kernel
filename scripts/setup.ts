@@ -196,7 +196,7 @@ async function main() {
 	/* -- the app's name ------------------------------------------------------ */
 
 	const config = read("src/app.config.ts") ?? "";
-	const slug = config.match(/const SLUG = "([^"]+)"/)?.[1] ?? "";
+	let slug = config.match(/const SLUG = "([^"]+)"/)?.[1] ?? "";
 	const name = config.match(/const NAME = "([^"]+)"/)?.[1] ?? "";
 
 	if (slug && slug !== "app") {
@@ -230,6 +230,7 @@ async function main() {
 				file.replace(/"name": "[^"]*"/, `"name": ${JSON.stringify(nextSlug)}`),
 			);
 		}
+		slug = nextSlug;
 		done++;
 		console.log(
 			`  ${BOLD}done${OFF}${DIM}  ${nextName} — /kernel-new decides the rest${OFF}\n`,
@@ -383,54 +384,129 @@ async function main() {
 	/* -- the repository ------------------------------------------------------ */
 
 	if (!capture("gh", ["auth", "status"])) {
-		note("GitHub", "gh is not authenticated, so nothing remote was checked");
-	} else if (!capture("git", ["remote", "get-url", "origin"])) {
-		note("GitHub", "no remote — gh repo create --source=. --private --push");
-	} else {
-		const secrets = capture("gh", ["secret", "list", "--json", "name"]) ?? "";
-		const vars = capture("gh", ["variable", "list", "--json", "name"]) ?? "";
+		note("GitHub", "gh is not authenticated — gh auth login");
+		report();
+	}
+
+	let remote = capture("git", ["remote", "get-url", "origin"]);
+
+	if (!remote) {
 		/*
-		 * Secrets and variables are not interchangeable, and the printed command
-		 * has to say which. The three VITE_* and PUBLIC_SITE_URL are variables
-		 * because they are not secret — they end up in a bundle anybody can read —
-		 * and a variable is visible in the Actions log where a secret is masked,
-		 * which matters the day the question is which deployment a build pointed
-		 * at. `docs/getting-started.md` argues it.
+		 * The one action here that reaches outside this machine, so it asks twice:
+		 * for the name, and for whether it is private. The command is printed
+		 * before the prompt like every other, which is what makes "yes" answerable
+		 * without trusting anything — creating a repository and pushing to it is
+		 * not something to discover afterwards.
+		 *
+		 * `--source=.` needs a commit to push. `bun create` makes one; a hand
+		 * clone might not, and `gh` would fail with a message about an empty
+		 * repository rather than about the commit, so the check is here.
 		 */
-		const missing = [
-			...[
-				"CONVEX_DEPLOY_KEY",
-				"CLOUDFLARE_API_TOKEN",
-				"CLOUDFLARE_ACCOUNT_ID",
-			]
-				.filter((key) => !secrets.includes(`"${key}"`))
-				.map((key) => `gh secret set ${key}`),
-			...["VITE_CONVEX_URL", "VITE_CONVEX_SITE_URL", "PUBLIC_SITE_URL"]
-				.filter((key) => !vars.includes(`"${key}"`))
-				.map((key) => `gh variable set ${key}`),
-		];
-		if (missing.length) {
-			// Not offered. Each is a value only you have, `gh` prompts for it
-			// properly, and none is needed until the first deploy.
-			note(
-				"deployment credentials",
-				`${missing.length} missing, and none is needed before the first deploy`,
-			);
-			for (const command of missing) console.log(`       ${DIM}${command}${OFF}`);
+		if (!capture("git", ["rev-parse", "HEAD"])) {
+			note("GitHub", "nothing committed yet — git add -A && git commit");
 			left++;
-		} else {
-			ok("deployment credentials");
+			report();
 		}
 
-		if (capture("git", ["tag", "--list", "v[0-9]*"])) {
-			ok("a version tag");
-		} else {
+		const owner = capture("gh", ["api", "user", "--jq", ".login"]) ?? "";
+		const repo = await ask("\n  repository name?", slug || "app");
+		const visibility =
+			(await ask("  private?", "yes")).toLowerCase().startsWith("n")
+				? "--public"
+				: "--private";
+
+		const created = await offer(
+			"the GitHub repository",
+			`${owner}/${repo}, and it pushes what is committed`,
+			[
+				"gh",
+				["repo", "create", repo, "--source=.", visibility, "--push", "--remote=origin"],
+			],
+		);
+		if (!created) report();
+		remote = capture("git", ["remote", "get-url", "origin"]);
+	} else {
+		ok("the GitHub repository", remote.replace(/^.*[:/](?=[^/]+\/[^/]+$)/, ""));
+	}
+
+	/* -- what the pipeline reads --------------------------------------------- */
+
+	const secrets = capture("gh", ["secret", "list", "--json", "name"]) ?? "";
+	const vars = capture("gh", ["variable", "list", "--json", "name"]) ?? "";
+	const has = (blob: string, key: string) => blob.includes(`"${key}"`);
+
+	/*
+	 * Three variables the pipeline needs and this script already knows two of.
+	 *
+	 * Variables and not secrets, and the distinction is not a style choice: all
+	 * three end up in a bundle anybody can read, and a variable is visible in the
+	 * Actions log where a secret is masked — which matters the day the question is
+	 * which deployment a build was pointed at.
+	 */
+	const convexUrlValue = envLocal.match(/^VITE_CONVEX_URL=(\S+)/m)?.[1];
+	const convexSiteValue = envLocal.match(/^VITE_CONVEX_SITE_URL=(\S+)/m)?.[1];
+
+	for (const [key, value] of [
+		["VITE_CONVEX_URL", convexUrlValue],
+		["VITE_CONVEX_SITE_URL", convexSiteValue],
+	] as const) {
+		if (has(vars, key)) ok(`variable ${key}`);
+		else if (!value) note(`variable ${key}`, "no local value to copy from");
+		else
 			await offer(
-				"a version tag",
-				"deploy.yml resolves the version from git and refuses a bare commit",
-				["git", ["tag", "-a", "v0.1.0", "-m", "First version."]],
+				`variable ${key}`,
+				"baked into the bundle CI builds",
+				["gh", ["variable", "set", key, "--body", value]],
 			);
-		}
+	}
+
+	if (has(vars, "PUBLIC_SITE_URL")) {
+		ok("variable PUBLIC_SITE_URL");
+	} else {
+		const origin = await ask(
+			"\n  production URL, or blank to skip?",
+			"",
+		);
+		if (origin)
+			await offer(
+				"variable PUBLIC_SITE_URL",
+				"the post-deploy check asks this address which build it is",
+				["gh", ["variable", "set", "PUBLIC_SITE_URL", "--body", origin]],
+			);
+		else note("variable PUBLIC_SITE_URL", "skipped, and only the deploy needs it");
+	}
+
+	/*
+	 * The three secrets are not offered. Each is a value only you have, `gh secret
+	 * set` prompts for it without putting it in a shell history, and none is
+	 * needed before the first deploy. Printing them is the right amount of help.
+	 */
+	const missingSecrets = [
+		"CONVEX_DEPLOY_KEY",
+		"CLOUDFLARE_API_TOKEN",
+		"CLOUDFLARE_ACCOUNT_ID",
+	].filter((key) => !has(secrets, key));
+
+	if (missingSecrets.length) {
+		note(
+			"deployment secrets",
+			`${missingSecrets.length} missing, and none is needed before the first deploy`,
+		);
+		for (const key of missingSecrets)
+			console.log(`       ${DIM}gh secret set ${key}${OFF}`);
+		left++;
+	} else {
+		ok("deployment secrets");
+	}
+
+	if (capture("git", ["tag", "--list", "v[0-9]*"])) {
+		ok("a version tag");
+	} else {
+		await offer(
+			"a version tag",
+			"deploy.yml resolves the version from git and refuses a bare commit",
+			["git", ["tag", "-a", "v0.1.0", "-m", "First version."]],
+		);
 	}
 
 	report();
