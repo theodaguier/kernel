@@ -8,7 +8,49 @@ import type { DataModel } from "./_generated/dataModel";
 import { query } from "./_generated/server";
 import authConfig from "./auth.config";
 
-const siteUrl = process.env.SITE_URL!;
+/**
+ * The origin the app is served from, and the first thing a new deployment is
+ * missing.
+ *
+ * This was a non-null assertion, which is a claim rather than a check. Nothing
+ * sets `SITE_URL` on a deployment `bunx convex dev` has just created, so
+ * `baseURL` arrived as `undefined`, Better Auth could neither build a callback
+ * URL nor sign anything, and the first request to reach auth threw `HTTPError`.
+ *
+ * What that looks like from the outside is the reason it is worth a throw:
+ * **every page returns `{"status":500,"unhandled":true,"message":"HTTPError"}`
+ * while the static assets serve perfectly.** A green build, a successful push,
+ * and a page that says nothing about what is wrong.
+ *
+ * So the check is here, with the command in it. `docs/stack.md` argues the
+ * general form: a variable read at the top of a module is worth a message, and
+ * the message is worth naming the fix rather than the symptom.
+ */
+const siteUrl = process.env.SITE_URL;
+if (!siteUrl) {
+	throw new Error(
+		"SITE_URL is not set on this Convex deployment, so Better Auth has no base " +
+			"URL and every request through it fails with HTTPError.\n\n" +
+			"  bunx convex env set SITE_URL http://localhost:3000        # development\n" +
+			"  bunx convex env set --prod SITE_URL https://<your-domain> # production\n\n" +
+			"It must match the origin the app is actually served from, port included. " +
+			"See docs/getting-started.md.",
+	);
+}
+
+/**
+ * Better Auth signs sessions with this, and it is the second thing a new
+ * deployment is missing. Distinct per deployment, never shared between
+ * development and production: one leaked secret should not be two.
+ */
+if (!process.env.BETTER_AUTH_SECRET) {
+	throw new Error(
+		"BETTER_AUTH_SECRET is not set on this Convex deployment, so Better Auth " +
+			"cannot sign a session.\n\n" +
+			'  bunx convex env set BETTER_AUTH_SECRET "$(openssl rand -base64 32)"\n\n' +
+			"Generate a different one for production with --prod.",
+	);
+}
 
 /**
  * Google is only enabled if both of its variables exist.

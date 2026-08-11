@@ -40,9 +40,19 @@ proves nothing about the palette that ships.
 bun create theodaguier/kernel my-app
 cd my-app
 bunx convex dev      # creates the deployment, writes .env.local
+
+bunx convex env set SITE_URL http://localhost:3000
+bunx convex env set BETTER_AUTH_SECRET "$(openssl rand -base64 32)"
+
 bun run setup
 bun run dev
 ```
+
+**The two `convex env set` lines are not optional and nothing sets them for you.** They live
+on the deployment, not in `.env.local`. Without them Better Auth has no base URL and no
+signing key, and every page returns
+`{"status":500,"unhandled":true,"message":"HTTPError"}` while the static assets serve
+perfectly.
 
 `bun create` downloads the repository, drops the kernel's history, initialises a fresh one,
 installs, **and names the app** — `src/app.config.ts` and `wrangler.jsonc` both take the

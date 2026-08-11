@@ -75,6 +75,32 @@ got wrong is every page returning 500 while the static assets serve perfectly.
 
 Leave `bunx convex dev` running in its own terminal while you work.
 
+### Two variables the deployment needs, and nothing sets for you
+
+```
+bunx convex env set SITE_URL http://localhost:3000
+bunx convex env set BETTER_AUTH_SECRET "$(openssl rand -base64 32)"
+```
+
+**Do this now, not at production time.** These live on the Convex deployment rather than in
+`.env.local`, because Convex functions have no filesystem to read a `.env` from — and
+`bunx convex dev` does not set them when it creates the deployment.
+
+Without them Better Auth has no base URL and no signing key, so the first request that
+reaches auth throws and **every page returns
+`{"status":500,"unhandled":true,"message":"HTTPError"}` while the static assets serve
+perfectly.** A green build, a successful push, and a page that says nothing about what is
+wrong. `convex/auth.ts` now throws with these two commands in the message, but meeting that
+message still costs you the detour.
+
+`SITE_URL` has to match the origin the app is actually served from, **port included**. A
+mismatch there is the other half of the same failure: the page loads and every cross-origin
+call is refused, with `blocked by CORS policy` in the browser console and nothing at all in
+the server logs.
+
+`bun run setup` checks both, and it reads them off the deployment rather than off your
+machine.
+
 ## 3. The app
 
 ```

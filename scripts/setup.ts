@@ -132,6 +132,43 @@ if (/defineSchema\(\{\s*\}\)/.test(schema)) {
 	ok("a schema");
 }
 
+/* -- what the DEPLOYMENT carries, which is not what .env.local carries ------- */
+
+/*
+ * Two variables live on the Convex deployment and nowhere else, because Convex
+ * functions have no filesystem to read a `.env` from. Nothing sets them when
+ * `bunx convex dev` creates a deployment, and their absence is the single most
+ * likely reason a fresh app returns 500 on every page while its static assets
+ * serve perfectly — `convex/auth.ts` now throws with the command in it, but by
+ * then you have already met the failure. This is the check that comes first.
+ */
+if (hasConvexUrl && hasConvexSite) {
+	const deployed = capture("bunx", ["convex", "env", "list"]);
+	if (deployed === null) {
+		todo(
+			"the deployment's variables",
+			"bunx convex dev",
+			"could not read them — is the deployment reachable?",
+		);
+	} else {
+		for (const [key, fix] of [
+			["SITE_URL", "bunx convex env set SITE_URL http://localhost:3000"],
+			[
+				"BETTER_AUTH_SECRET",
+				'bunx convex env set BETTER_AUTH_SECRET "$(openssl rand -base64 32)"',
+			],
+		] as const) {
+			if (new RegExp(`^${key}=`, "m").test(deployed)) ok(`deployment ${key}`);
+			else
+				fail(
+					`deployment ${key}`,
+					fix,
+					"auth throws without it, and every page returns 500",
+				);
+		}
+	}
+}
+
 /* -- analytics, optional ---------------------------------------------------- */
 
 // A `todo` and never a `fail`: an app without analytics is a working app, and
