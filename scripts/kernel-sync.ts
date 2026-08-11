@@ -56,6 +56,24 @@ const STATE_FILE = join(ROOT, ".kernel-version");
 type State = { source: string; tag?: string; syncedAt?: string };
 type Manifest = { owned: string[]; seeded: string[] };
 
+/**
+ * `kernel.local.json`, and it is the one file the manifest deliberately does not
+ * list — so it survives every sync, because the sync only writes what the
+ * manifest names.
+ *
+ * It exists for one case: an app that already existed before the kernel did.
+ * Adoption there is otherwise all or nothing, and 23 owned files landing at once
+ * on a codebase that has customised half of them is not an adoption, it is a
+ * revert waiting to happen.
+ *
+ *   { "exclude": ["src/components/shell.tsx", "src/components/ui/**"] }
+ *
+ * An excluded path is reported on every run rather than silently skipped. That
+ * is the whole difference between a decision and a drift: you are told, each
+ * time, exactly which improvements this app is choosing not to receive.
+ */
+type Local = { exclude?: string[] };
+
 /* -------------------------------------------------------------------------- */
 
 function run(cwd: string, ...args: string[]): string {
@@ -117,6 +135,12 @@ function same(a: string, b: string): boolean {
 function readState(): State | null {
 	if (!existsSync(STATE_FILE)) return null;
 	return JSON.parse(readFileSync(STATE_FILE, "utf8")) as State;
+}
+
+function readLocal(): Local {
+	const path = join(ROOT, "kernel.local.json");
+	if (!existsSync(path)) return {};
+	return JSON.parse(readFileSync(path, "utf8")) as Local;
 }
 
 function resolveSource(argv: string[]): string {
@@ -233,8 +257,31 @@ function main() {
 		) as Manifest;
 
 		const incoming = filesUnder(kernel);
-		const owned = classify(incoming, manifest.owned);
+		const local = readLocal();
+		const excluded = local.exclude?.length
+			? classify(incoming, local.exclude)
+			: [];
+		const owned = classify(incoming, manifest.owned).filter(
+			(file) => !excluded.includes(file),
+		);
 		const seeded = classify(incoming, manifest.seeded);
+
+		if (excluded.length) {
+			/*
+			 * Reported by PATTERN and not by file. One glob covering the shadcn kit
+			 * is one decision; printing its fifty-six files makes it look like
+			 * fifty-six, and buries the two lines under it that are the actual
+			 * report.
+			 */
+			console.log(
+				`  excluded ${excluded.length} file(s) by kernel.local.json, kept as yours:`,
+			);
+			for (const pattern of local.exclude ?? []) {
+				const hit = classify(incoming, [pattern]).length;
+				console.log(`             x ${pattern}${hit > 1 ? `  (${hit})` : ""}`);
+			}
+			console.log();
+		}
 
 		/* ---- owned: what would change, and what an app has quietly edited ---- */
 

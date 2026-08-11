@@ -82,6 +82,34 @@ anything else, so a sync that improves it improves it here too. The one conseque
 knowing is that a fix to the sync script only takes effect on the sync *after* the one that
 pulled it in.
 
+### Adopting on a codebase that already existed
+
+The kernel assumes it came first. On an app that did not start from it, the first sync lands
+twenty-odd owned files at once — and on an advanced codebase those are exactly the files
+somebody has customised. That is not an adoption, it is a revert waiting to happen.
+
+`kernel.local.json` is the way through. It is the one file the manifest deliberately does
+not list, so it survives every sync:
+
+```json
+{ "exclude": ["src/components/shell.tsx", "src/components/ui/**"] }
+```
+
+Excluded paths stay yours. They are **reported on every run** rather than silently skipped,
+by pattern rather than by file — one glob over the shadcn kit is one decision, and printing
+its fifty-six files would bury the report under it.
+
+That reporting is the whole difference between a decision and a drift: you are told, each
+time, exactly which improvements this app is choosing not to receive. An exclusion is meant
+to be temporary. Remove the line when you are ready to take that file, and the next sync
+brings it.
+
+**What a foreign codebase has to write before any of this compiles** is the seams: the five
+`src/config/` files and `src/app.config.ts`. The owned engine imports them, so a raw sync
+onto a project without them fails with a short, precise list of missing modules — which is
+the list of what to write. Measured on one: forty-eight errors, all of that one kind, and
+zero once the six files existed.
+
 ### The seeded report is work, not noise
 
 Owned files are written for you. Seeded ones are not, and the report is the only signal that
