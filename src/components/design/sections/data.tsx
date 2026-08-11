@@ -255,7 +255,7 @@ export function AspectRatioDoc() {
 				<>
 					Reserves an image's space before it arrives. Same fight as skeletons
 					at final heights: what bothers during a load is not the wait, it is
-					the content jumping when the image lands. Deezer covers are square.
+					the content jumping when the image lands.
 				</>
 			}
 		>
@@ -369,7 +369,7 @@ export function ChartDoc() {
 				<>
 					A wrapper around <code>recharts</code>. The per-attempt game breakdown
 					draws perfectly well with four <code>div</code> elements and a
-					percentage width — the same template as the tier bar. Pulling in{" "}
+					percentage width, on the same template a progress bar uses. Pulling in{" "}
 					<code>recharts</code> for six horizontal bars would be a dependency
 					for nothing.
 				</>

@@ -27,6 +27,7 @@ The splits already made, and they are the shape of every future one:
 | `src/components/design/sections/technical.tsx` — the layout and the `package.json` reconciliation | `src/config/stack.ts` — the five tables it renders |
 | `src/components/schema/model.ts` — deriving cards from the schema | `src/config/schema-board.ts` — purposes, externals, unenforced links, column order |
 | `src/components/prototype/board.tsx` — placement, connectors, canvas | `src/config/flow-board.tsx` — the screens, the states, the transitions |
+| `src/lib/analytics.ts` — the client, the consent posture, the error capture | `src/config/analytics.ts` — the events this product sends |
 | `docs/stack.md` — what follows from the tools | `docs/guidelines.md` — what follows from this product |
 
 If you find yourself needing to edit an owned file to make this app correct, that is not a

@@ -57,7 +57,7 @@ function AvatarFallback({
 	return (
 		<AvatarPrimitive.Fallback
 			data-slot="avatar-fallback"
-			// A monogram, never a generic silhouette: we know the player's name, and
+			// A monogram, never a generic silhouette: we know the reader's name, and
 			// an "unknown user" icon would say otherwise.
 			className={cn(
 				"flex size-full items-center justify-center rounded-full bg-surface-raised",

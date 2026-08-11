@@ -61,8 +61,8 @@ import {
 	TooltipTrigger,
 } from "#/components/ui/tooltip.tsx";
 
-// Invented titles. The catalog does not need the real Deezer catalogue, and
-// neutral names avoid suggesting an integration is already wired.
+// Invented rows. A catalog demo does not need real data, and neutral names
+// avoid suggesting an integration is already wired.
 const SUGGESTIONS: [string, string][] = [
 	["Crossing", "Maison Nord"],
 	["Bright Room", "The Vessel"],

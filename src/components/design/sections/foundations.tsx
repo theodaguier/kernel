@@ -53,7 +53,7 @@ const SURFACES: [string, number, number, string][] = [
 	["surface-raised", 0.26, 0.915, "field, nested inset"],
 	["control", 0.32, 0.885, "secondary pill"],
 	["control-hover", 0.4, 0.835, "secondary pill, hover"],
-	["track", 0.34, 0.84, "locked tier"],
+	["track", 0.34, 0.84, "unspent progress"],
 	["primary", 0.98, 0.18, "dominant action"],
 	["disabled", 0.26, 0.915, "inert control"],
 ];

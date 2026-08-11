@@ -92,7 +92,7 @@ export function TypographyDoc() {
 						IP address leak. Monospace: system stack, no download.
 						<br />
 						<br />
-						<b>Boundary</b> — what a player reads goes in the sans, what
+						<b>Boundary</b> — what a reader reads goes in the sans, what
 						comments on what they see goes in the mono. Hence block titles in
 						the sans and the sidebar in the mono.
 						<br />
@@ -203,21 +203,21 @@ export function TypographyDoc() {
 					<div className="rounded-md bg-surface-raised p-4">
 						<Mono className="mb-2 block">1.1</Mono>
 						<p className="font-medium text-[1.3125rem] leading-[1.1] tracking-tight">
-							Today's track, the same one for everybody
+							One heading, at the size a screen leads with
 						</p>
 					</div>
 					<div className="rounded-md bg-surface-raised p-4">
 						<Mono className="mb-2 block">1.6</Mono>
 						<p className="text-[0.9375rem] leading-[1.6]">
-							One track a day, six attempts, and a snippet that grows longer
-							with every skip or wrong guess.
+							Two or three lines of body copy, set at the size and the leading
+							this direction uses for anything a reader actually reads.
 						</p>
 					</div>
 					<div className="rounded-md bg-surface-raised p-4">
 						<Mono className="mb-2 block">1.1 over three lines</Mono>
 						<p className="text-[0.9375rem] leading-[1.1]">
-							One track a day, six attempts, and a snippet that grows longer
-							with every skip or wrong guess.
+							Two or three lines of body copy, set at the size and the leading
+							this direction uses for anything a reader actually reads.
 						</p>
 					</div>
 				</Narrow>
@@ -292,19 +292,19 @@ export function TypographyDoc() {
 					<div>
 						<Mono className="mb-2 block">no cap</Mono>
 						<p className="text-[0.9375rem] leading-[1.6]">
-							One track a day, the same for everyone, and six attempts to
-							recognise it. The snippet lasts one second on the first try, then
-							two, four, seven, eleven and sixteen. Every skip and every wrong
-							guess lengthens what you hear.
+							One track a day, the same for everyone, and six attempts to read
+							it. The line lasts about one second on the first pass, then two,
+							four, seven, eleven and sixteen. Every skip and every wrong guess
+							lengthens what you hear.
 						</p>
 					</div>
 					<div>
 						<Mono className="mb-2 block">64ch</Mono>
 						<p className="max-w-[64ch] text-[0.9375rem] leading-[1.6]">
-							One track a day, the same for everyone, and six attempts to
-							recognise it. The snippet lasts one second on the first try, then
-							two, four, seven, eleven and sixteen. Every skip and every wrong
-							guess lengthens what you hear.
+							One track a day, the same for everyone, and six attempts to read
+							it. The line lasts about one second on the first pass, then two,
+							four, seven, eleven and sixteen. Every skip and every wrong guess
+							lengthens what you hear.
 						</p>
 					</div>
 				</div>
@@ -355,8 +355,7 @@ export function TypographyDoc() {
 						Hidden text must stay reachable.
 						<br />
 						<br />
-						<b>State</b> — Deezer suggestions with no truncation, row height
-						unbounded.
+						<b>State</b> — suggestions with no truncation, row height unbounded.
 					</>
 				}
 			>
@@ -364,16 +363,15 @@ export function TypographyDoc() {
 					<div className="rounded-md bg-surface-raised p-4">
 						<Mono className="mb-2 block">truncate</Mono>
 						<p className="truncate text-[0.9375rem]">
-							A particularly long track title that will never fit in the
-							product's column
+							A particularly long label that will never fit in the product's
+							column
 						</p>
 					</div>
 					<div className="rounded-md bg-surface-raised p-4">
 						<Mono className="mb-2 block">line-clamp-2</Mono>
 						<p className="line-clamp-2 text-[0.9375rem]">
-							A particularly long track title that will never fit in the
-							product's column, and that keeps going well beyond what two lines
-							can hold.
+							A particularly long label that will never fit in the product's
+							column, and that keeps going well beyond what two lines can hold.
 						</p>
 					</div>
 				</Narrow>
@@ -420,7 +418,7 @@ export function TypographyDoc() {
 						rule reversed, because what made it a token was never the space.
 						<br />
 						<br />
-						<b>Exposed case</b> — the "no match" message wraps the player's
+						<b>Exposed case</b> — the "no match" message wraps the reader's
 						input, of unknown length.
 					</>
 				}
@@ -465,9 +463,9 @@ export function TypographyDoc() {
 				footer="Sentence case in the source, buttons included. Uppercase through text-transform only."
 			>
 				<Narrow>
-					<span className="text-[0.9375rem]">Listen to the snippet</span>
+					<span className="text-[0.9375rem]">The dominant action</span>
 					<span className="text-[0.9375rem] uppercase">
-						Listen to the snippet
+						The dominant action
 					</span>
 				</Narrow>
 			</Demo>
@@ -534,8 +532,8 @@ export function Specimen() {
 					</p>
 					<Note>
 						Everything above must exist in the file. The accented range stays on
-						the list even though the interface is English: the catalogue is
-						French, and a track title is what a player reads on the result
+						the list even though the interface is English: the catalogue is its
+						own language, and a proper noun is what a reader reads on the
 						screen.
 					</Note>
 				</Narrow>

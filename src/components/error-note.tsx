@@ -19,7 +19,7 @@ import { cn } from "#/lib/utils.ts";
  * It stays ONE LINE rather than becoming the kit's `Alert`. What lands here is a
  * sentence saying what to do after a failed action — "Try again" — and a titled
  * block on its own surface would give a recoverable hiccup the weight of a wall.
- * `Alert` is for the audio error, which has more to say and says it inside the
+ * `Alert` is for an error that has more to say and says it inside the
  * game.
  */
 export function ErrorNote({
@@ -29,7 +29,7 @@ export function ErrorNote({
 }: React.ComponentProps<"p">) {
 	return (
 		// `role="alert"` announces it the moment it appears, which is the entire
-		// point: it arrives after the player pressed something.
+		// point: it arrives after the reader pressed something.
 		<p
 			role="alert"
 			className={cn(

@@ -34,7 +34,7 @@ export type External = {
 
 export type Field = {
 	name: string;
-	/** Rendered from the validator: `id<tracks>`, `\"training\" | \"daily\"`, `number`. */
+	/** Rendered from the validator: `id<things>`, `\"draft\" | \"live\"`, `number`. */
 	type: string;
 	optional: boolean;
 	/** Convex's own `_id` and `_creationTime`, which no schema declares. */
@@ -56,7 +56,7 @@ export type Table = {
  *
  * `float64` is printed `number` and `int64` `bigint`, which is what the
  * TypeScript side of the same field says: the storage name is Convex's business,
- * and a reader comparing this board to `Doc<\"games\">` should find the same word.
+ * and a reader comparing this board to a `Doc<…>` should find the same word.
  */
 function describe(validator: GenericValidator): string {
 	switch (validator.kind) {
@@ -84,9 +84,9 @@ function describe(validator: GenericValidator): string {
 				: String(validator.value);
 		case "array":
 			return `${describe(validator.element)}[]`;
-		// One level deep and no further. `guesses` is an array of objects with two
-		// fields; printing their types too would put a paragraph in a cell, and the
-		// question a board answers is what the shape IS, not what it validates.
+		// One level deep and no further. An array of objects prints its keys and
+		// not their types: going deeper puts a paragraph in a cell, and the question
+		// a board answers is what the shape IS, not what it validates.
 		case "object":
 			return `{ ${Object.keys(validator.fields).join(", ")} }`;
 		case "record":
@@ -101,8 +101,8 @@ function describe(validator: GenericValidator): string {
  *
  * They are absent from every `defineTable`, and a board that omitted them would
  * show a primary key nobody has. `_creationTime` is not decoration either: it is
- * what `dailyPuzzles` and `games` are read in order by, since neither declares a
- * timestamp of its own for it.
+ * what a table gets read in order by whenever it declares no timestamp of its
+ * own, which most tables do not.
  */
 function systemFields(table: string): Field[] {
 	return [

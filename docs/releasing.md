@@ -8,7 +8,7 @@ The version scheme, and everything that derives from a tag, is in `docs/stack.md
 ## A release ships nothing
 
 Production is deployed from every push to `main`. By the time a tag exists, the code it names has
-been serving players for hours or days. **A tag does not ship a build; it names one that already
+been serving readers for hours or days. **A tag does not ship a build; it names one that already
 shipped.**
 
 That single fact decides the rest of this document. It means a release cannot be prepared, because
@@ -37,9 +37,9 @@ diff cannot.
 ```
 <subject: one line, a sentence, no full stop, no version number>
 
-<one paragraph per change a player would notice, one line each>
+<one paragraph per change a reader would notice, one line each>
 
-<optionally, one closing paragraph for what a player will not notice>
+<optionally, one closing paragraph for what a reader will not notice>
 ```
 
 **The subject is a statement, not an imperative.** A commit message is imperative because it
@@ -51,8 +51,8 @@ games survive a sign-in*.
 `v0.3.0` gives you the version twice and the content zero times. The workflow refuses a subject
 containing the tag name.
 
-**The body says what changed for a player.** Not what was refactored, not which files moved, not how
-many commits it took. If a change cannot be stated in terms of what a player can now do, or can no
+**The body says what changed for a reader.** Not what was refactored, not which files moved, not how
+many commits it took. If a change cannot be stated in terms of what a reader can now do, or can no
 longer suffer, ask whether it belonged in a release at all.
 
 **Changes with no player-visible effect get one closing paragraph, or nothing.** The test is whether
@@ -74,10 +74,14 @@ subject stays under 72, because that one really is read as a line, by `git tag -
 
 The writing rules in `docs/ux.md` apply here in full: English, sentence case, neutral tone, no emoji.
 The interpunct is banned by `CLAUDE.md` and the workflow rejects it. Domain words are the ones in
-`CONTEXT.md` and never synonyms — `daily`, `training`, `attempt`, `tier`, `snippet`, `streak`,
+`CONTEXT.md` and never synonyms —
 `breakdown`, `catalogue`.
 
 ## Two examples
+
+Both are real notes from the product this kernel was extracted from — a music game — kept
+because an invented example is always flabbier than one somebody actually had to write. Read
+them for the shape and the register, not for the vocabulary: yours comes from `CONTEXT.md`.
 
 A feature release:
 
@@ -88,7 +92,7 @@ A player who has been playing without an account no longer loses anything by sig
 
 Training now has a history of its own on the account screen, beside the daily's. It counts the one thing the domain measures, the attempt a game finished on, and it is shown unnamed and unranked: training is drawn per player, so there is nobody it could be compared to.
 
-The merge is one-way and it drops things, deliberately. Linking a Google account that has already played its own dailies keeps that account's games; the anonymous games it cannot place are discarded rather than merged onto a date that already has a result. One daily per player per day is an invariant, and an invariant wins against a convenience.
+The merge is one-way and it drops things, deliberately. Linking a Google account that has already played its own dailies keeps that account's games; the anonymous games it cannot place are discarded rather than merged onto a date that already has a result. One daily per reader per day is an invariant, and an invariant wins against a convenience.
 ```
 
 A fix release:

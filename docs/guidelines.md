@@ -45,10 +45,15 @@ deployment to run.
 
 ### `src/config/` is the product's half of what the kernel renders
 
-Four files, each the counterpart of something the kernel owns: `stack.ts` feeds the Technical pages,
+Five files, each the counterpart of something the kernel owns: `stack.ts` feeds the Technical pages,
 `design-catalog.tsx` the documentation's last sidebar group, `schema-board.ts` the four things a data
 model board cannot derive from a schema, `flow-board.tsx` the screens and transitions on the flow
-board.
+board, `analytics.ts` the events this product sends.
+
+`analytics.ts` also carries a decision rather than only data, and it is the one to record here: the
+consent posture. `docs/analytics.md` supplies the mechanism and a conservative default; **which
+regimes apply and what the banner says is this app's to decide**, and an unwritten decision is one
+that gets re-taken differently by whoever next touches the file.
 
 Anything the kernel would have to edit for this app to be correct belongs here, and nothing else
 does. `docs/kernel.md` says why.

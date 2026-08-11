@@ -83,7 +83,7 @@ export function AccordionDoc() {
 							<AccordionTrigger>How the daily is played</AccordionTrigger>
 							<AccordionContent>
 								One track a day, the same for everyone, six attempts. The
-								snippet grows longer with every skip or wrong guess.
+								disclosure grows as the reader asks for more of it.
 							</AccordionContent>
 						</AccordionItem>
 						<AccordionItem value="r2">

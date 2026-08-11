@@ -135,7 +135,7 @@ import { useTheme } from "#/lib/use-theme.ts";
  * group answers a second one, which nothing else here could — what the product is
  * made of, where each piece runs, and what may call what. Neither is a
  * deliverable; both are measuring instruments, and both are absent from
- * production, because a player has no business here and a page reachable from the
+ * production, because a reader has no business here and a page reachable from the
  * web always ends up indexed.
  *
  * The route is still `/design`. The name is the machine's — it is what links

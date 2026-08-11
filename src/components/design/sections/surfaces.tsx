@@ -407,7 +407,7 @@ export function ScrollAreaDoc() {
 						By default Radix mounts the bar on <code>hover</code>: it does not
 						exist in the DOM until the pointer enters, which is the right
 						behaviour in a product but shows an empty area in a catalog. The
-						thumb borrows <code>--track</code>, like a locked tier and the{" "}
+						thumb borrows <code>--track</code>, like an unspent step and the{" "}
 						<code>Progress</code> track — each time the same information, the
 						part not yet covered.
 					</>

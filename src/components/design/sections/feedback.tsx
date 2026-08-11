@@ -25,7 +25,7 @@ export function AlertDoc() {
 			name="Alert"
 			usage={
 				<>
-					The audio error on the game screen, which must state in full{" "}
+					An error a reader has to act on, which must state in full{" "}
 					<b>that no attempt was spent</b> — say it, do not leave it to be
 					guessed. Sits on <code>--surface-raised</code>: it is a block nested
 					in a card, so it recesses relative to it.
@@ -48,12 +48,12 @@ export function AlertDoc() {
 					<Alert>
 						<AlertTitle>The daily ends at midnight</AlertTitle>
 						<AlertDescription>
-							Paris time. The track changes at that moment.
+							The thing on screen changes at that moment.
 						</AlertDescription>
 					</Alert>
 					<Alert variant="destructive">
 						<WarningCircle weight="fill" />
-						<AlertTitle>The snippet could not be loaded</AlertTitle>
+						<AlertTitle>That could not be loaded</AlertTitle>
 						<AlertDescription>
 							No attempt was spent. Try listening again.
 						</AlertDescription>
@@ -104,7 +104,7 @@ export function AvatarDoc() {
 				note="the URL is invalid, the fallback takes over"
 				footer={
 					<>
-						A monogram and never a generic silhouette: we know the player's
+						A monogram and never a generic silhouette: we know the reader's
 						name, and an "unknown user" icon would say otherwise.
 					</>
 				}
@@ -126,7 +126,7 @@ export function ProgressDoc() {
 			usage={
 				<>
 					Nothing calls it. Playback progress runs through the play button's
-					ring, and progress through the game through the tier bar, whose
+					ring, and progress through a flow through a bar of its own, whose
 					segments are <b>proportional to the durations</b> — this bar cannot do
 					that. It stays for a statistics breakdown.
 				</>
@@ -138,8 +138,8 @@ export function ProgressDoc() {
 				stack
 				footer={
 					<>
-						The track borrows <code>--track</code>, the same token as a locked
-						tier: it is the same information, the part that remains.
+						The unfilled part borrows <code>--track</code>: it is the same
+						information as a locked step, the part that remains.
 					</>
 				}
 			>
@@ -217,7 +217,7 @@ export function SonnerDoc() {
 				<Button
 					variant="secondary"
 					size="sm"
-					onClick={() => toast.info("The track changes at midnight")}
+					onClick={() => toast.info("This changes at midnight")}
 				>
 					Info
 				</Button>
@@ -231,14 +231,14 @@ export function SonnerDoc() {
 				<Button
 					variant="secondary"
 					size="sm"
-					onClick={() => toast.error("The snippet could not be loaded")}
+					onClick={() => toast.error("That could not be loaded")}
 				>
 					Error
 				</Button>
 				<Button
 					variant="secondary"
 					size="sm"
-					onClick={() => toast.loading("Loading the snippet")}
+					onClick={() => toast.loading("Loading")}
 				>
 					Loading
 				</Button>

@@ -85,20 +85,16 @@ export function StackDoc() {
 				footer={
 					<>
 						<span className="block">
-							The audio row is the one that is a product decision rather than an
-							infrastructure one. A Deezer preview URL is signed and expires
-							within about fifteen minutes, so nothing durable can hold it — and
-							the client never receives one at all. It asks <code>/audio</code>{" "}
-							for the tier it is entitled to and gets exactly that many bytes
-							back, which is what makes the six-attempt rule structural instead
-							of declarative.
+							Four layers, and a fifth appears here the day this product has one
+							that is a decision rather than infrastructure — where the bytes a
+							client is entitled to come from, what a third party is allowed to
+							see. Those rows are the ones worth arguing in this table.
 						</span>
 						<span className="block">
 							Convex is a database and a server at once, and every function is a
-							transaction. That is what lets the day's puzzle be materialised by
-							whichever player arrives first without a scheduled job and without
-							a race: two simultaneous players cannot create two puzzles for the
-							same date.
+							transaction. That is what lets a shared row be materialised by
+							whichever reader arrives first, without a scheduled job and
+							without a race: two simultaneous callers cannot create two of it.
 						</span>
 					</>
 				}
@@ -144,12 +140,13 @@ export function StackDoc() {
 							client.
 						</span>
 						<span className="block">
-							<b>No test runner.</b> The three checks are scripts run by hand or
-							by CI: <code>test:catalog</code> audits the track list against
-							Deezer, <code>test:rules</code> asserts the game rules,{" "}
-							<code>test:engine</code> plays a real deployment through a game in
-							Python. A runner would add a configuration surface for three
-							files.
+							<b>No test runner.</b> Checks are scripts, run by hand or by CI
+							through <code>ci:test</code>. A runner adds a configuration
+							surface, and at this scale two standalone scripts cover the pure
+							rules and whatever the app audits offline. Anything needing a live
+							deployment stays out of the pipeline —{" "}
+							<code>docs/guidelines.md</code> is where an app records which is
+							which.
 						</span>
 						<span className="block">
 							<b>No canvas library</b> behind the two boards. One CSS transform
@@ -223,7 +220,7 @@ export function RepositoryDoc() {
 						</Link>{" "}
 						is read rather than judged. All three carry the same guard —{" "}
 						<code>if (import.meta.env.PROD) throw notFound()</code> — because a
-						page reachable from the web always ends up indexed, and a player has
+						page reachable from the web always ends up indexed, and a reader has
 						no business on any of them.
 					</>
 				}
@@ -285,15 +282,9 @@ export function BackendDoc() {
 			</Demo>
 
 			<Demo
-				title="The two endpoints that are not functions"
+				title="The endpoint that is not a function"
 				footer={
 					<>
-						<span className="block">
-							<code>GET /audio</code> serves exactly the bytes the current tier
-							is worth, resolving the Deezer URL on every call because it
-							expires. It is the whole anti-cheat: there is no preloading, and
-							there cannot be.
-						</span>
 						<span className="block">
 							<code>GET /version</code> answers which build is deployed, without
 							a session and without a client, so a check run against a live

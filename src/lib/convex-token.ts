@@ -1,11 +1,11 @@
 /**
- * The player's Convex token, for calls that do not go through the Convex client —
+ * The reader's Convex token, for calls that do not go through the Convex client —
  * in practice the only one: the audio endpoint.
  *
  * It is fetched from `/api/auth/convex/token`, same-origin, so the session cookie
  * is enough and nothing needs storing on the client.
  *
- * Cached in memory because a snippet is re-requested at every tier, and one token
+ * Cached in memory because such a call can repeat many times in a session, and one token
  * request per listen would be waste. Invalidated as soon as a call refuses it —
  * the only way to know it has expired.
  */

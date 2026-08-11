@@ -7,12 +7,12 @@ import { Button } from "#/components/ui/button.tsx";
  * It was two screens with one shape between them — a heading, a sentence, a
  * button — which is the shape of every framework's default error page and says
  * nothing about this product. It was also missing the only fact the page holds:
- * the code. A player who has to report the problem, or search it, has nothing to
+ * the code. A reader who has to report the problem, or search it, has nothing to
  * quote.
  *
  * **The code is the dominant element**, the way the listen button is on the game
  * screen and for the same reason: one thing per screen earns the weight. It is
- * set on `--track`, the tier bar's unspent tone — a step of lightness rather than
+ * set on `--track`, a progress bar's unspent tone — a step of lightness rather than
  * a colour, which is how this direction separates everything. Large and quiet: a
  * field the eye lands on first and reads past, not a shout.
  *
@@ -23,7 +23,7 @@ import { Button } from "#/components/ui/button.tsx";
  * **The way out is a document request, `<a href>` and not a `<Link>`.** This is
  * the one place the product deliberately reloads. A client-side navigation keeps
  * the running application alive, and on `500` the running application is the
- * thing that just broke — the same bad state would follow the player to the home
+ * thing that just broke — the same bad state would follow the reader to the home
  * screen and take it down too. A full request rebuilds from the first byte.
  */
 
@@ -59,7 +59,7 @@ export function FailureView({
 	 * The technical message, in development only.
 	 *
 	 * `docs/ux.md` asks that an error say what to do rather than what failed, and
-	 * that rule is written for the player. It is not a reason to send whoever has
+	 * that rule is written for the reader. It is not a reason to send whoever has
 	 * to fix it to the console, so the route passes this behind
 	 * `import.meta.env.DEV` and the decision stays at the route.
 	 */
@@ -94,7 +94,7 @@ export function FailureView({
 			)}
 
 			{/* The second way out, and only when the first one is the retry. One white
-			    pill per screen, and it goes to what the player can do right now. */}
+			    pill per screen, and it goes to what the reader can do right now. */}
 			{onRetry && (
 				<a href="/" className="text-muted-foreground text-sm underline">
 					Back to home
@@ -103,7 +103,7 @@ export function FailureView({
 
 			{detail && (
 				// The scaffolding register, monospace, the way `/design` marks
-				// everything that is not the product. A player never reaches this
+				// everything that is not the product. A reader never reaches this
 				// block; whoever has to fix it should not open a console to find out
 				// which error they are looking at.
 				<p className="overflow-x-auto whitespace-pre-wrap rounded-md bg-surface-raised p-3 font-mono text-[0.6875rem] text-muted-foreground">

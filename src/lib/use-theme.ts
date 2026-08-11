@@ -13,7 +13,7 @@ import { APP } from "#/app.config";
  * state: the theme is a property of the whole document, not of a subtree. The
  * only state kept here is the one driving the settings UI.
  *
- * Dark is the default and carries no attribute. A player who has set nothing
+ * Dark is the default and carries no attribute. A reader who has set nothing
  * therefore receives the product's theme from the first byte of HTML, without
  * waiting for the script — which is what avoids the white flash for the
  * majority.
@@ -50,7 +50,7 @@ function apply(resolved: ResolvedTheme) {
 /**
  * The script to inline in `<head>`, before any render.
  *
- * Without it, a player who chose light sees a dark frame for as long as React
+ * Without it, a reader who chose light sees a dark frame for as long as React
  * takes to hydrate. It is written as a single expression with no dependency so it
  * fits in a `<script>` tag and runs before paint.
  */

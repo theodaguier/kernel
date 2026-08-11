@@ -30,7 +30,7 @@ beforeLoad: () => {
 },
 ```
 
-A demo page reachable from the web always ends up indexed, and a player has no business on any of
+A demo page reachable from the web always ends up indexed, and a reader has no business on any of
 them — `/schema` in particular prints the shape of the database. The guard is on the route rather
 than in a build flag so the pages stay one `bun dev` away and never need a special command to reach.
 
@@ -58,7 +58,7 @@ palette proves nothing about the palette that ships.
 | `@theme inline` | the Tailwind utilities, plus the aliases shadcn components expect |
 
 Dark lives on `:root` and light on an attribute because the product is dark first: that order avoids
-a white flash before hydration for the largest number of players.
+a white flash before hydration for the largest number of readers.
 
 The vocabulary is the direction's own and is finer than shadcn's. `surface`, `control`, `track`,
 `disabled` and `playhead` have no upstream equivalent; they are the source of truth, and the names
@@ -74,7 +74,7 @@ absence of a choice, delegating to `prefers-color-scheme`.
 - The setting is stored under `<slug>:theme` — `APP.storageKey('theme')`, so it is namespaced by
   the app and two apps on one origin cannot collide — and written to `document.documentElement`, not to React
   state. The theme is a property of the document, not of a subtree.
-- `THEME_BOOTSTRAP` is inlined in `<head>` and runs before paint, which is what keeps a player who
+- `THEME_BOOTSTRAP` is inlined in `<head>` and runs before paint, which is what keeps a reader who
   chose light from seeing a dark frame while React hydrates.
 - Dark carries no attribute, so the default arrives with the first byte of HTML.
 
@@ -245,7 +245,7 @@ rather than in `model.ts` — they are the product's, and `model.ts` is the kern
 **Solid means the database checks the link, dashed means nothing does.** That distinction is the one
 thing an ERD of this schema has to carry: `trackId` is a reference Convex refuses to break, `userId`
 is a string from a component, and `date` is a day written twice and checked nowhere — which is what
-makes "one daily per player per day" a rule in code rather than a constraint in the database.
+makes "one daily per reader per day" a rule in code rather than a constraint in the database.
 
 There is no legend saying so on the board, and there was one. Every link is already labelled
 `reference`, `subject` or `same day`: the dash reinforces the word beside it rather than encoding

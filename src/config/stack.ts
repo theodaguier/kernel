@@ -153,7 +153,7 @@ export const ROLES: Record<string, { group: Group; role: string }> = {
 	"react-resizable-panels": { group: "interface", role: "Resizable." },
 	recharts: {
 		group: "interface",
-		role: "The daily's tier distribution, through the kit's Chart wrapper.",
+		role: "Charts, through the kit's Chart wrapper.",
 	},
 	"posthog-js": {
 		group: "interface",

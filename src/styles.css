@@ -376,7 +376,7 @@
   --radius-lg: var(--radius); /* 20 — cards and panels */
   --radius-xl: var(--radius);
 
-  /* 3 px and not 999: at 9 × 8 px the first tier turned into an ellipse. A
+  /* 3 px and not 999: at 9 × 8 px the first segment turned into an ellipse. A
      segment radius makes it read as a graduation — and separates the bar from the
      pills, which are controls, whereas it is a scale.
      The value also serves the account's breakdown bars, so it is a token rather

@@ -81,7 +81,7 @@ function NotFound() {
  * The technical message is passed in development ONLY.
  *
  * `docs/ux.md` asks that an error say what to do rather than what failed, and the
- * rule is written for the player. It is not an argument for making whoever has to
+ * rule is written for the reader. It is not an argument for making whoever has to
  * fix it go and read the console, so the gate lives here, at the route, and the
  * view stays a view.
  */
@@ -149,7 +149,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 			<head>
 				<HeadContent />
 				{/* Before any paint. Dark is the default and carries no attribute: only a
-				    player who chose light needs this script to run, and without it they
+				    reader who chose light needs this script to run, and without it they
 				    would see a dark frame for as long as React takes to hydrate. */}
 				{/* biome-ignore lint/security/noDangerouslySetInnerHtml: inline theme script, constant content */}
 				<script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />

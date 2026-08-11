@@ -10,7 +10,9 @@ locally is lost at the next sync and, worse, is lost only for this app. Fix it i
 kernel and sync.
 
 What is this product's own — the route structure it needs, what its rules directory holds,
-what its tests cover — is in `docs/guidelines.md` beside it. The domain is in `CONTEXT.md`,
+what its tests cover — is in `docs/guidelines.md` beside it. One tool has a document of
+its own rather than a section here, because it collects data about people and that
+deserves the room: `docs/analytics.md`, for PostHog. The domain is in `CONTEXT.md`,
 the screens in `docs/ux.md`, the layout in `docs/layout.md`, the three non-shipping routes
 in `docs/design-tooling.md`, the pipeline in `docs/deploying.md`.
 
@@ -65,9 +67,9 @@ documentation is the first thing you find.
 - `src/routes/api/auth/$.ts`
 - `src/routes/__root.tsx`
 
-**`convex/http.ts` hosts two things**: `authComponent.registerRoutes()` and our audio endpoint. One
-`httpRouter` for both — it is not a conflict, but you need to know it before opening the file
-expecting to find only one or only the other.
+**`convex/http.ts` hosts two things**: `authComponent.registerRoutes()` and this app's own
+endpoints. One `httpRouter` for both — it is not a conflict, but you need to know it before opening
+the file expecting to find only one or only the other.
 
 ### Environment variables
 
@@ -138,16 +140,15 @@ Before loosening the pin, check that the typecheck still passes.
 
 ### Plugins
 
-The **`anonymous` plugin is officially supported**, with no schema change — that is what makes
-possible the whole account-free training journey described in `docs/userflow.md`. Also supported:
-email OTP, generic OAuth, JWT, magic link, one tap, phone number, two factor, username.
+The **`anonymous` plugin is officially supported**, with no schema change. It is what makes an
+account-free journey possible at all: a visitor gets a real identity on their first gesture, without
+a screen, and it is linked to a real account later if they ever create one. Also supported: email
+OTP, generic OAuth, JWT, magic link, one tap, phone number, two factor, username.
 
 **`sso` is incompatible** with Convex — direct dependencies on Node.js. Do not offer it.
 
 Import from the dedicated path rather than from the index, for tree-shaking:
 `better-auth/plugins/anonymous`, not `better-auth/plugins`.
-
----
 
 ---
 
@@ -315,8 +316,8 @@ furniture.
 
 **Everything is written in English**, the shipped interface included. `CONTEXT.md` holds the glossary:
 one term per domain concept, and a document, a ticket or a test name uses that term and never a
-synonym. The catalogue is the one exception, and it is not really one: a track title is a proper
-noun.
+synonym. Proper nouns are the one exception, and they are not really one: a title, a place or a
+person's name does not translate, and forcing it to is a worse error than leaving it.
 
 An identifier absent from that glossary is either an implementation detail or a domain term somebody
 forgot to write down — and which of the two it is has to be decided.

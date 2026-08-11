@@ -18,7 +18,7 @@ export function ButtonDoc() {
 					upstream <code>outline</code> and <code>link</code> variants were
 					dropped: the first has no border left to draw, the second is an
 					underline the direction never uses. <b>One white pill per screen</b>,
-					and it always goes to what the player can do right now.
+					and it always goes to what the reader can do right now.
 				</>
 			}
 		>
