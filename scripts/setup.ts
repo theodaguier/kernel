@@ -238,6 +238,23 @@ async function main() {
 
 	/* -- the deployment ------------------------------------------------------ */
 
+	/*
+	 * The file before the values. Copied from `.env.example`, which is entirely
+	 * commented out, so this creates nothing that could shadow what `convex dev`
+	 * writes underneath — it creates the place those writes land, and the
+	 * reference for every key that has no writer.
+	 *
+	 * Never overwritten: an existing `.env.local` holds somebody's deployment.
+	 */
+	if (!existsSync(join(ROOT, ".env.local"))) {
+		const example = read(".env.example");
+		if (example) {
+			writeFileSync(join(ROOT, ".env.local"), example);
+			done++;
+			ok(".env.local", "created from .env.example");
+		}
+	}
+
 	let envLocal = read(".env.local") ?? "";
 	const cloudUrl = envLocal.match(/^VITE_CONVEX_URL=(\S+)/m)?.[1];
 	const hasSiteUrl = /^VITE_CONVEX_SITE_URL=\S/m.test(envLocal);

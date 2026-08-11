@@ -44,6 +44,22 @@ const slug: string = pkg.name ?? "";
  * ran as part of an install, and a scaffolder that complains about a case it
  * cannot fix is noise in a log nobody chose to read.
  */
+/*
+ * `.env.local`, copied from `.env.example`.
+ *
+ * Every key in it is commented out, so this creates no values — it creates the
+ * FILE, which is the thing somebody looks for when a tool says "set this" and
+ * they have nowhere obvious to set it. `convex dev` and `bun run setup` append
+ * to it cleanly because nothing in it is shadowing them.
+ *
+ * Never overwritten. A `.env.local` that already exists holds somebody's
+ * deployment, and a scaffolder is not entitled to it.
+ */
+const example = read(".env.example");
+if (example && !existsSync(join(ROOT, ".env.local"))) {
+	write(".env.local", example);
+}
+
 if (!slug || slug === "kernel" || slug === "app") {
 	process.exit(0);
 }
