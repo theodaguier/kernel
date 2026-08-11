@@ -105,6 +105,22 @@ bunx convex env set --prod GOOGLE_CLIENT_SECRET <secret>
 The authorised redirect URI in the Google console is `<SITE_URL>/api/auth/callback/google`
 — the **site**, never the Convex `.site` URL.
 
+### Analytics, if you want them
+
+Optional, and off until a key exists. Create the PostHog project, then:
+
+```
+echo 'VITE_POSTHOG_KEY=phc_…' >> .env.local
+```
+
+Error tracking works from the first visit; product analytics waits for consent, which the
+app grants through `grantAnalyticsConsent()`. **The consent decision is yours and the kernel
+does not take it** — `docs/analytics.md` has the mechanism, the trap that costs an afternoon,
+and the checklist.
+
+Without a key nothing is captured and the 235 kB SDK is never downloaded, because the import
+is dynamic and gated on it.
+
 ### Cloudflare
 
 In `wrangler.jsonc`: set `name` to the app's slug, and uncomment `routes` with the domain
@@ -125,6 +141,8 @@ gh secret set CLOUDFLARE_ACCOUNT_ID    # Cloudflare, Workers overview, right-han
 gh variable set VITE_CONVEX_URL        # the .cloud URL, from .env.local but the PROD one
 gh variable set VITE_CONVEX_SITE_URL   # the same, ending in .site
 gh variable set PUBLIC_SITE_URL        # where the app is served from
+
+gh variable set VITE_POSTHOG_KEY       # optional, and a variable rather than a secret
 ```
 
 **Secrets against variables is not a style choice.** The three `VITE_*` and `PUBLIC_SITE_URL`
@@ -206,6 +224,7 @@ the body would be measuring how fast the page settles rather than which bundle a
 |---|---|
 | `docs/stack.md` | every trap that cost a day to find. Read it before debugging auth |
 | `docs/kernel.md` | what the kernel owns, and how an update arrives |
+| `docs/analytics.md` | PostHog, and the consent decision that is yours to take |
 | `docs/deploying.md` | the pipeline in full, with this app's real addresses |
 | `docs/design-tooling.md` | `/design`, `/prototype`, `/schema`, and the recipes for adding to them |
 | `CONTEXT.md` | the domain. Read it before writing anything |

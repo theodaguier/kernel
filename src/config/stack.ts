@@ -155,6 +155,10 @@ export const ROLES: Record<string, { group: Group; role: string }> = {
 		group: "interface",
 		role: "The daily's tier distribution, through the kit's Chart wrapper.",
 	},
+	"posthog-js": {
+		group: "interface",
+		role: "Product analytics and error tracking. Optional: no key, no download — the import is dynamic. See docs/analytics.md.",
+	},
 	"dom-to-svg": {
 		group: "interface",
 		role: "The boards' SVG export. Imported on demand, so it never reaches a first paint.",

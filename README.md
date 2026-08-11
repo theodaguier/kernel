@@ -13,6 +13,7 @@ A boilerplate that carries a method rather than a starting point.
 [![Tailwind v4](https://img.shields.io/badge/Tailwind_v4-38bdf8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![Biome](https://img.shields.io/badge/Biome-60a5fa?logo=biome&logoColor=white)](https://biomejs.dev)
 [![bun](https://img.shields.io/badge/bun-1.3.9-fbf0df?logo=bun&logoColor=black)](https://bun.sh)
+[![PostHog](https://img.shields.io/badge/PostHog-optional-1d4aff?logo=posthog&logoColor=white)](https://posthog.com)
 
 What a clone gives you is not a blank app with the wiring done. It is the wiring done **and
 the three instruments that let a direction be judged before it is committed to**:
@@ -145,6 +146,7 @@ Each owns exactly one question, and none repeats another.
 | `docs/getting-started.md` | from a clone to a deployed app |
 | `docs/stack.md` | every trap that cost a day to find. **Read this before debugging auth** |
 | `docs/kernel.md` | what the kernel owns, and how an update arrives |
+| `docs/analytics.md` | PostHog: error tracking on by default, analytics behind consent |
 | `docs/design-tooling.md` | the three instruments, and the recipes for adding to them |
 | `docs/layout.md` | the column, the grid, the density |
 | `docs/deploying.md` | the pipeline, with this app's real addresses |

@@ -132,6 +132,22 @@ if (/defineSchema\(\{\s*\}\)/.test(schema)) {
 	ok("a schema");
 }
 
+/* -- analytics, optional ---------------------------------------------------- */
+
+// A `todo` and never a `fail`: an app without analytics is a working app, and
+// the kernel has no business ranking that as broken. It is listed at all so the
+// choice is made rather than forgotten — which is the difference between an
+// option and an omission.
+if (/^VITE_POSTHOG_KEY=\S/m.test(envLocal)) {
+	ok("analytics", "PostHog key present");
+} else {
+	todo(
+		"analytics",
+		"set VITE_POSTHOG_KEY in .env.local, or decide against it",
+		"off, so nothing is captured and the SDK is not downloaded",
+	);
+}
+
 /* -- Cloudflare ------------------------------------------------------------- */
 
 const wrangler = read("wrangler.jsonc") ?? "";

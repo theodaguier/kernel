@@ -130,15 +130,25 @@ jobs:
           APP_VERSION: ${{ steps.version.outputs.version }}
         run: bunx tsx scripts/stamp-version.ts --prod
 
-      # The two VITE_* are read by Vite here and baked into both bundles. They
-      # are not secret and they are not set on the Worker: a running Worker
-      # reads no environment for them at all.
+      # Every VITE_* is read by Vite here and baked into both bundles. None is a
+      # secret and none is set on the Worker: a running Worker reads no
+      # environment for them at all.
+      #
+      # They are repository VARIABLES rather than secrets on purpose. All of them
+      # end up in a bundle anybody can read, and a variable is visible in this
+      # log where a secret is masked — which matters the day the question is
+      # which deployment a build was pointed at.
+      #
+      # VITE_POSTHOG_* are optional. Unset, the build produces an app with no
+      # analytics and no PostHog download at all, which is a working app.
       - name: build the bundle
         env:
           APP_VERSION: ${{ steps.version.outputs.version }}
           APP_COMMIT: ${{ steps.version.outputs.commit }}
           VITE_CONVEX_URL: ${{ vars.VITE_CONVEX_URL }}
           VITE_CONVEX_SITE_URL: ${{ vars.VITE_CONVEX_SITE_URL }}
+          VITE_POSTHOG_KEY: ${{ vars.VITE_POSTHOG_KEY }}
+          VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
         run: bun run build
 
       # `wrangler deploy` returns when the Worker is live, so there is nothing

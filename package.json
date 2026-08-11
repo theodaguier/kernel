@@ -52,6 +52,7 @@
     "dom-to-svg": "^0.12.2",
     "embla-carousel-react": "^8.6.0",
     "input-otp": "^1.4.2",
+    "posthog-js": "^1.415.3",
     "radix-ui": "^1.6.7",
     "react": "^19.2.0",
     "react-day-picker": "^10.0.1",

@@ -7,6 +7,7 @@ import {
 	type ErrorComponentProps,
 	HeadContent,
 	Scripts,
+	useRouterState,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { createServerFn } from "@tanstack/react-start";
@@ -14,6 +15,11 @@ import { useEffect } from "react";
 import { APP } from "#/app.config.ts";
 import { FailureView } from "#/components/screens/failure.tsx";
 import { Shell } from "#/components/shell.tsx";
+import {
+	captureError,
+	capturePageview,
+	startAnalytics,
+} from "#/lib/analytics.ts";
 import { authClient } from "#/lib/auth-client.ts";
 import { getToken } from "#/lib/auth-server.ts";
 import { THEME_BOOTSTRAP } from "#/lib/use-theme.ts";
@@ -80,6 +86,21 @@ function NotFound() {
  * view stays a view.
  */
 function ErrorScreen({ error, reset }: ErrorComponentProps) {
+	/*
+	 * The one error the SDK's own handler will not see.
+	 *
+	 * `capture_exceptions` catches what reaches `window.onerror`, and a React
+	 * render that throws does not: the error boundary caught it first. So the
+	 * screen that shows the failure is also the only place that can report it.
+	 *
+	 * In an effect rather than in the body, because a render must not have side
+	 * effects — and because React 19 renders this twice in development, where the
+	 * dependency keeps it to one send per distinct error.
+	 */
+	useEffect(() => {
+		captureError(error, { boundary: "root", recoverable: true });
+	}, [error]);
+
 	return (
 		<Shell className="gap-4">
 			<FailureView
@@ -99,6 +120,23 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 	// terminal on boot and never again — the wrong console and the wrong moment.
 	// Here it runs in the browser, on the first hydration, on every session.
 	useEffect(announceBuild, []);
+
+	// Same reason, and one more: `posthog-js` is a browser SDK. Starting it in an
+	// effect is what keeps it out of the server render entirely. A no-op when no
+	// key is configured, which is the kernel's default.
+	useEffect(startAnalytics, []);
+
+	/*
+	 * One pageview per resolved route, and the router is what decides that.
+	 *
+	 * PostHog's own `capture_pageview` is off in `analytics.ts` for exactly this:
+	 * in a single-page app it fires on the first load and then never again, since
+	 * no document navigation follows. Reading the router's resolved path instead
+	 * means a pageview arrives when the reader has actually arrived somewhere —
+	 * after `beforeLoad`, not while it is still deciding.
+	 */
+	const pathname = useRouterState({ select: (s) => s.location.pathname });
+	useEffect(() => capturePageview(pathname), [pathname]);
 
 	return (
 		// `data-theme` is set by the script below, so BEFORE React hydrates: the
