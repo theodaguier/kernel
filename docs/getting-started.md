@@ -17,9 +17,27 @@ each gap. **Fix the first `FAIL`** — the ones under it are usually the same ca
 ## 1. The repository
 
 ```
-git clone git@github.com:theodaguier/kernel.git my-app
+export GITHUB_TOKEN="$(gh auth token)"    # the kernel is a private repository
+bun create theodaguier/kernel my-app
 cd my-app
-rm -rf .git && git init && git add -A && git commit -m "From the kernel"
+```
+
+That is the whole first step. `bun create` downloads the repository, drops the kernel's git
+history, initialises a fresh one with an initial commit, runs `bun install`, and names the
+app: `src/app.config.ts` and `wrangler.jsonc` both take the destination directory's name.
+
+The name is a guess and it is meant to be corrected. `my-app` becomes `My app` — sentence
+case, because that is what `docs/ux.md` asks for everywhere and a scaffolder that
+title-cases by default plants the opposite habit in the one file every screen reads its name
+from. `/kernel-new` is where it gets decided properly, along with everything else the name
+implies.
+
+Cloning by hand still works and costs three more commands:
+
+```
+git clone git@github.com:theodaguier/kernel.git my-app
+cd my-app && rm -rf .git && git init
+git add -A && git commit -m "From the kernel"
 bun install
 ```
 

@@ -37,15 +37,22 @@ proves nothing about the palette that ships.
 ## Install
 
 ```
-git clone git@github.com:theodaguier/kernel.git my-app
-cd my-app && rm -rf .git && git init
-bun install
+bun create theodaguier/kernel my-app
+cd my-app
 bunx convex dev      # creates the deployment, writes .env.local
+bun run setup
 bun run dev
 ```
 
+`bun create` downloads the repository, drops the kernel's history, initialises a fresh one,
+installs, **and names the app** — `src/app.config.ts` and `wrangler.jsonc` both take the
+destination directory's name, so `my-app` becomes `My app` / `my-app` before you open an
+editor.
+
+The repository is private, so `bun create` needs a token with read access:
+
 ```
-bun run setup
+export GITHUB_TOKEN="$(gh auth token)"
 ```
 
 `setup` changes nothing. It reports what is done, what is missing, and the exact command for
