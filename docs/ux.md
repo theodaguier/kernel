@@ -86,5 +86,3 @@ make the rule absolute. A rule with an exception is a rule somebody will find th
 
 The check belongs in the network tab rather than the eye: a value absent from the screen and present
 in the payload is not absent.
-
-<!-- a seeded change, to prove it is reported and not written -->

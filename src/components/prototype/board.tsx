@@ -113,7 +113,7 @@ const STROKE = {
 } as const;
 /** The gap has to hold a connector and its label, so it is wider than it looks. */
 const COLUMN_GAP = 200;
-const ROW_GAP = 80;
+const ROW_GAP = 72;
 /** Room above the first row for the group heading. */
 const HEADER_ROOM = 104;
 
