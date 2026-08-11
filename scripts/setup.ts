@@ -1,51 +1,57 @@
 /**
- * Sets the app up, asking before each step.
+ * Sets the app up.
  *
- *   bun run setup            interactive: detects, asks, runs
+ *   bun run setup            detects everything, then asks once
  *   bun run setup --check    reports and changes nothing. Exits non-zero when blocked
  *
- * This used to only ever report, on the argument that a script fixing things
- * silently is a script whose output nobody reads. That argument was wrong in one
- * direction: printing `bunx convex env set SITE_URL …` and expecting it to be
- * retyped is not restraint, it is homework. The two variables it named are the
- * ones whose absence turns every page into a 500, and handing them over as a
- * checklist is how somebody meets that 500 anyway.
+ * Two shapes were wrong before this one, and both failures are worth keeping.
  *
- * So it asks. **Every action is printed as the exact command before it runs**, and
- * declining leaves that command on screen to run by hand — so the output is still
- * a checklist for anybody who wants one, and `--check` is that checklist with
- * nothing behind it.
+ * It first only ever reported, on the argument that a script fixing things
+ * silently is a script whose output nobody reads. But printing
+ * `bunx convex env set SITE_URL …` and expecting it to be retyped is not
+ * restraint, it is homework — and the variables it named are the ones whose
+ * absence turns every page into a 500.
  *
- * The order is the order of dependency, and it stops at the first blocker rather
- * than carrying on: without a deployment nothing under it can be checked, let
- * alone fixed, and asking eight questions when the first answer decides seven of
- * them is how a prompt stops being read.
+ * Then it asked, one `[Y/n]` at a time, in whatever order it happened to check
+ * things. **A linear interrogation is not an interface.** You cannot see what is
+ * coming, you cannot skip ahead, and by the fourth question you are answering
+ * without reading.
+ *
+ * So: **detect in silence, then ask once.** Everything missing arrives on one
+ * screen, pre-selected, and you deselect what you do not want. Values are only
+ * asked for by the steps you kept. The command each step runs is printed as it
+ * runs, so the transcript is still readable afterwards as the list of what
+ * happened, and replayable by hand.
+ *
+ * It stops at the first blocker rather than carrying on: without a deployment
+ * nothing under it can be checked, let alone fixed, and a menu of eight
+ * consequences of one cause is a menu nobody reads.
  *
  * `--check` is forced when there is no TTY, so CI gets the report and never a
  * prompt nobody can answer.
  */
 
+import {
+	cancel,
+	intro,
+	isCancel,
+	isTTY,
+	log,
+	multiselect,
+	note,
+	outro,
+	select,
+	spinner,
+	text,
+} from "@clack/prompts";
 import { execFileSync, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import {
-	appendFileSync,
-	existsSync,
-	readFileSync,
-	writeFileSync,
-} from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { createInterface } from "node:readline";
 
 const ROOT = resolve(import.meta.dirname, "..");
-const CHECK_ONLY = process.argv.includes("--check") || !process.stdin.isTTY;
-
-const DIM = "\x1b[2m";
-const BOLD = "\x1b[1m";
-const OFF = "\x1b[0m";
-
-let done = 0;
-let left = 0;
-let blocked = false;
+const CHECK_ONLY =
+	process.argv.includes("--check") || !isTTY(process.stdout);
 
 /* -------------------------------------------------------------------------- */
 
@@ -66,450 +72,522 @@ function read(path: string): string | null {
 	return existsSync(full) ? readFileSync(full, "utf8") : null;
 }
 
-function ok(label: string, detail?: string) {
-	console.log(
-		`  ${BOLD}ok${OFF}   ${label}${detail ? `${DIM}  ${detail}${OFF}` : ""}`,
-	);
+function write(path: string, content: string): void {
+	writeFileSync(join(ROOT, path), content);
 }
 
-function note(label: string, detail: string) {
-	console.log(`  --   ${label}${DIM}  ${detail}${OFF}`);
-}
-
-function prompt(question: string): Promise<string> {
-	const rl = createInterface({ input: process.stdin, output: process.stdout });
-	return new Promise((resolvePrompt) =>
-		rl.question(question, (answer) => {
-			rl.close();
-			resolvePrompt(answer.trim());
-		}),
-	);
+/** Ctrl+C at any prompt leaves the app exactly as it was found. */
+function keep<T>(value: T | symbol): T {
+	if (isCancel(value)) {
+		cancel("Stopped. Nothing was changed by the step you were on.");
+		process.exit(0);
+	}
+	return value as T;
 }
 
 /**
- * One offer, one answer, and the answer is the command it will run.
+ * One command, run and reported.
  *
- * Printed before the prompt rather than after it, because "yes" has to be
- * answerable without trusting anything: what you are agreeing to is on screen.
+ * Printed as it runs rather than after, so the transcript reads as the list of
+ * what happened and every line of it can be replayed by hand.
  */
-async function offer(
-	label: string,
-	detail: string,
-	command: [string, string[]],
-	options: { blocking?: boolean } = {},
-): Promise<boolean> {
+function run(label: string, command: [string, string[]]): boolean {
 	const printable = `${command[0]} ${command[1].join(" ")}`;
-
-	if (CHECK_ONLY) {
-		console.log(
-			`  ${options.blocking ? "FAIL" : "todo"} ${label}${DIM}  ${detail}${OFF}`,
-		);
-		console.log(`       ${DIM}${printable}${OFF}`);
-		if (options.blocking) blocked = true;
-		left++;
-		return false;
-	}
-
-	console.log(`\n  ${label}${DIM}  ${detail}${OFF}`);
-	console.log(`  ${DIM}${printable}${OFF}`);
-
-	const answer = (await prompt("  run it? [Y/n] ")).toLowerCase();
-	if (answer === "n" || answer === "no") {
-		left++;
-		console.log(
-			`  ${DIM}skipped — the command above still works by hand${OFF}\n`,
-		);
-		return false;
-	}
-
+	const s = spinner();
+	s.start(printable);
 	const result = spawnSync(command[0], command[1], {
 		cwd: ROOT,
-		stdio: "inherit",
+		stdio: ["ignore", "pipe", "pipe"],
 	});
 	if (result.status === 0) {
-		done++;
-		console.log(`  ${BOLD}done${OFF}\n`);
+		s.stop(label);
 		return true;
 	}
-	left++;
-	console.log(`  ${DIM}that failed. The command above is the one to debug.${OFF}\n`);
+	s.error(`${label} — failed`);
+	const why = String(result.stderr ?? "")
+		.trim()
+		.split("\n")
+		.slice(0, 3)
+		.join("\n");
+	if (why) log.error(why);
 	return false;
-}
-
-/** A question whose answer is a value rather than a yes. */
-async function ask(question: string, fallback: string): Promise<string> {
-	if (CHECK_ONLY) return fallback;
-	const answer = await prompt(
-		`  ${question}${fallback ? `${DIM} [${fallback}]${OFF}` : ""} `,
-	);
-	return answer || fallback;
-}
-
-function report(): never {
-	console.log();
-	if (blocked) {
-		console.log(
-			`  ${BOLD}Blocked${OFF} — the step above has to happen before the rest.`,
-		);
-	} else if (left) {
-		console.log(`  ${done} done, ${left} left. None of them blocking.`);
-	} else {
-		console.log(done ? `  ${done} done. Everything is set up.` : "  Everything is set up.");
-	}
-	console.log();
-	process.exit(blocked && CHECK_ONLY ? 1 : 0);
 }
 
 /* -------------------------------------------------------------------------- */
 
+type Step = {
+	id: string;
+	label: string;
+	hint: string;
+	/** The command as it would be typed, for `--check` and for what is skipped. */
+	manual: string;
+	act: () => Promise<boolean>;
+};
+
+const settled: string[] = [];
+const steps: Step[] = [];
+let stopper: { title: string; body: string } | null = null;
+
 async function main() {
-	console.log(
-		CHECK_ONLY
-			? "\n  Checking. Nothing will be changed.\n"
-			: `\n  Every step is printed before it runs. ${BOLD}n${OFF} skips one.\n`,
-	);
+	if (CHECK_ONLY) console.log();
+	else intro("Setting this app up");
 
 	/* -- the toolchain ------------------------------------------------------- */
 
 	const pkg = JSON.parse(read("package.json") ?? "{}");
 	const wantBun = String(pkg.packageManager ?? "").split("@")[1];
 	const haveBun = capture("bun", ["--version"]);
-
-	if (!haveBun) {
-		note("bun", "not installed — https://bun.sh");
-		blocked = true;
-		report();
-	}
-	if (wantBun && haveBun !== wantBun) {
-		note("bun", `${haveBun} installed, package.json pins ${wantBun}`);
-	} else {
-		ok("bun", haveBun ?? undefined);
-	}
+	settled.push(
+		wantBun && haveBun && haveBun !== wantBun
+			? `bun ${haveBun}, and package.json pins ${wantBun}`
+			: `bun ${haveBun}`,
+	);
 
 	/*
 	 * No `node_modules` check, and its absence is the finding rather than an
-	 * oversight: this script is run through `tsx`, which comes FROM
-	 * `node_modules`. It cannot start without them, so reaching this line is the
-	 * proof. A check that can never fail is a line that only ever misleads.
+	 * oversight: this script runs through `tsx`, which comes FROM `node_modules`.
+	 * Reaching this line is the proof. A check that can never fail is a line that
+	 * only ever misleads.
 	 */
+
+	/* -- the env file, before anything can be written into it ---------------- */
+
+	if (!existsSync(join(ROOT, ".env.local"))) {
+		const example = read(".env.example");
+		if (example) {
+			write(".env.local", example);
+			settled.push(".env.local, created from .env.example");
+		}
+	}
+
+	let envLocal = read(".env.local") ?? "";
 
 	/* -- the app's name ------------------------------------------------------ */
 
 	const config = read("src/app.config.ts") ?? "";
 	let slug = config.match(/const SLUG = "([^"]+)"/)?.[1] ?? "";
-	const name = config.match(/const NAME = "([^"]+)"/)?.[1] ?? "";
+	const shownName = config.match(/const NAME = "([^"]+)"/)?.[1] ?? "";
 
 	if (slug && slug !== "app") {
-		ok("the app is named", `${name} (${slug})`);
-	} else if (CHECK_ONLY) {
-		note("the app is named", "still the kernel's placeholder — /kernel-new");
-		left++;
+		settled.push(`named ${shownName}`);
 	} else {
-		console.log("\n  The app is still called App.");
-		const chosen = await ask("what is it called?", pkg.name ?? "app");
-		const nextSlug = chosen.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
-		const nextName = nextSlug
-			.replace(/[-_]+/g, " ")
-			.replace(/^./, (c) => c.toUpperCase());
-		writeFileSync(
-			join(ROOT, "src/app.config.ts"),
-			config
-				.replace(
-					/const NAME = "[^"]*";/,
-					`const NAME = ${JSON.stringify(nextName)};`,
-				)
-				.replace(
-					/const SLUG = "[^"]*";/,
-					`const SLUG = ${JSON.stringify(nextSlug)};`,
-				),
-		);
-		const file = read("wrangler.jsonc");
-		if (file) {
-			writeFileSync(
-				join(ROOT, "wrangler.jsonc"),
-				file.replace(/"name": "[^"]*"/, `"name": ${JSON.stringify(nextSlug)}`),
-			);
-		}
-		slug = nextSlug;
-		done++;
-		console.log(
-			`  ${BOLD}done${OFF}${DIM}  ${nextName} — /kernel-new decides the rest${OFF}\n`,
-		);
+		steps.push({
+			id: "name",
+			label: "Name the app",
+			hint: "src/app.config.ts and wrangler.jsonc",
+			manual: "edit NAME and SLUG in src/app.config.ts",
+			act: async () => {
+				const chosen = keep(
+					await text({
+						message: "What is this app called?",
+						placeholder: pkg.name ?? "app",
+						defaultValue: pkg.name ?? "app",
+						validate: (value) =>
+							value && !/^[a-zA-Z0-9 _-]+$/.test(value)
+								? "Letters, digits, spaces and dashes."
+								: undefined,
+					}),
+				);
+				const next = chosen.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
+				const nextName = next
+					.replace(/[-_]+/g, " ")
+					.replace(/^./, (c) => c.toUpperCase());
+				write(
+					"src/app.config.ts",
+					config
+						.replace(
+							/const NAME = "[^"]*";/,
+							`const NAME = ${JSON.stringify(nextName)};`,
+						)
+						.replace(
+							/const SLUG = "[^"]*";/,
+							`const SLUG = ${JSON.stringify(next)};`,
+						),
+				);
+				const wrangler = read("wrangler.jsonc");
+				if (wrangler) {
+					write(
+						"wrangler.jsonc",
+						wrangler.replace(
+							/"name": "[^"]*"/,
+							`"name": ${JSON.stringify(next)}`,
+						),
+					);
+				}
+				slug = next;
+				log.success(`${nextName} — /kernel-new decides the rest`);
+				return true;
+			},
+		});
 	}
 
 	/* -- the deployment ------------------------------------------------------ */
 
-	/*
-	 * The file before the values. Copied from `.env.example`, which is entirely
-	 * commented out, so this creates nothing that could shadow what `convex dev`
-	 * writes underneath — it creates the place those writes land, and the
-	 * reference for every key that has no writer.
-	 *
-	 * Never overwritten: an existing `.env.local` holds somebody's deployment.
-	 */
-	if (!existsSync(join(ROOT, ".env.local"))) {
-		const example = read(".env.example");
-		if (example) {
-			writeFileSync(join(ROOT, ".env.local"), example);
-			done++;
-			ok(".env.local", "created from .env.example");
-		}
-	}
-
-	let envLocal = read(".env.local") ?? "";
 	const cloudUrl = envLocal.match(/^VITE_CONVEX_URL=(\S+)/m)?.[1];
-	const hasSiteUrl = /^VITE_CONVEX_SITE_URL=\S/m.test(envLocal);
 
 	/*
-	 * `convex dev` writes `CONVEX_DEPLOYMENT` and `VITE_CONVEX_URL`. It does not
-	 * write `VITE_CONVEX_SITE_URL`, and nothing else does either — so every fresh
-	 * app is one variable short and meets
-	 * "must be set when the bundle is built" on its first request.
-	 *
-	 * It is derivable and only derivable one way: the same deployment, `.cloud`
-	 * swapped for `.site`. Writing it rather than deriving it at the point of use
-	 * keeps `.env.local` a complete answer to "what is this app pointed at",
-	 * which is the question somebody opens that file to settle.
+	 * `convex dev` writes CONVEX_DEPLOYMENT and VITE_CONVEX_URL. It does not write
+	 * VITE_CONVEX_SITE_URL and nothing else does either, so every fresh app is one
+	 * variable short. It is derivable and only derivable one way: same deployment,
+	 * `.cloud` swapped for `.site`. Written rather than derived at the point of
+	 * use, so `.env.local` stays a complete answer to "what is this pointed at".
 	 */
-	if (cloudUrl && !hasSiteUrl) {
-		const siteUrl = cloudUrl.replace(/\.convex\.cloud\/?$/, ".convex.site");
-		appendFileSync(
-			join(ROOT, ".env.local"),
-			`\n# Derived from VITE_CONVEX_URL: same deployment, .cloud swapped for .site.\n# convex dev does not write this one, and the app cannot build without it.\nVITE_CONVEX_SITE_URL=${siteUrl}\n`,
+	if (cloudUrl && !/^VITE_CONVEX_SITE_URL=\S/m.test(envLocal)) {
+		const derived = cloudUrl.replace(/\.convex\.cloud\/?$/, ".convex.site");
+		write(
+			".env.local",
+			`${envLocal.replace(/\s*$/, "")}\n\n# Derived from VITE_CONVEX_URL: same deployment, .cloud swapped for .site.\n# convex dev does not write this one, and the app cannot build without it.\nVITE_CONVEX_SITE_URL=${derived}\n`,
 		);
 		envLocal = read(".env.local") ?? "";
-		done++;
-		ok("VITE_CONVEX_SITE_URL", `derived — ${siteUrl}`);
+		settled.push(`VITE_CONVEX_SITE_URL, derived — ${derived}`);
 	}
 
-	if (cloudUrl && /^VITE_CONVEX_SITE_URL=\S/m.test(envLocal)) {
-		ok("a Convex deployment", ".env.local carries both URLs");
+	const siteUrl = envLocal.match(/^VITE_CONVEX_SITE_URL=(\S+)/m)?.[1];
+
+	if (cloudUrl && siteUrl) {
+		settled.push("a Convex deployment");
 	} else {
 		/*
-		 * The one step this cannot run for you. `convex dev` is interactive, it
-		 * opens a browser, and it keeps running afterwards — spawning it from here
-		 * would either block this script forever or kill the watcher it started.
-		 *
-		 * Everything below is skipped rather than reported, because without a
-		 * deployment none of it can be checked let alone fixed, and a list of
-		 * eight consequences of one cause is a list nobody reads to the end.
+		 * The one step this cannot run. `convex dev` is interactive, it opens a
+		 * browser, and it keeps running afterwards — spawning it would either block
+		 * this script forever or kill the watcher it just started.
 		 */
-		console.log(
-			`\n  ${BOLD}Run this first, in another terminal, and leave it running:${OFF}`,
-		);
-		console.log("\n      bunx convex dev\n");
-		console.log(
-			`  ${DIM}It creates the deployment and writes .env.local.${OFF}`,
-		);
-		console.log(`  ${DIM}Then run bun run setup again.${OFF}`);
-		blocked = true;
-		report();
+		stopper = {
+			title: "Run this first, and leave it running",
+			body: "bunx convex dev\n\nIt creates the deployment and writes .env.local.\nThen run bun run setup again.",
+		};
+		return finish();
 	}
 
 	/* -- what the DEPLOYMENT carries, which is not what .env.local carries ---- */
 
-	/*
-	 * Two variables live on the Convex deployment and nowhere else, because Convex
-	 * functions have no filesystem to read a `.env` from. Nothing sets them when
-	 * `bunx convex dev` creates a deployment, and their absence is the single most
-	 * likely reason a fresh app returns
-	 * `{"status":500,"unhandled":true,"message":"HTTPError"}` on every page while
-	 * its static assets serve perfectly.
-	 */
 	const deployed = capture("bunx", ["convex", "env", "list"]);
 	if (deployed === null) {
-		note("the deployment's variables", "could not reach the deployment");
-		left++;
+		settled.push("the deployment's variables could not be read");
 	} else {
 		if (/^SITE_URL=/m.test(deployed)) {
-			ok("deployment SITE_URL");
+			settled.push("SITE_URL on the deployment");
 		} else {
-			const origin = await ask(
-				"\n  where is the app served from?",
-				"http://localhost:3000",
-			);
-			await offer(
-				"deployment SITE_URL",
-				"without it Better Auth has no base URL, and every page returns 500",
-				["bunx", ["convex", "env", "set", "SITE_URL", origin]],
-				{ blocking: true },
-			);
+			steps.push({
+				id: "site-url",
+				label: "Set SITE_URL on the deployment",
+				hint: "without it every page returns 500",
+				manual: "bunx convex env set SITE_URL <origin>",
+				act: async () => {
+					const origin = keep(
+						await text({
+							message: "Where is the app served from?",
+							placeholder: "http://localhost:3000",
+							defaultValue: "http://localhost:3000",
+						}),
+					);
+					return run("SITE_URL", [
+						"bunx",
+						["convex", "env", "set", "SITE_URL", origin],
+					]);
+				},
+			});
 		}
 
 		if (/^BETTER_AUTH_SECRET=/m.test(deployed)) {
-			ok("deployment BETTER_AUTH_SECRET");
+			settled.push("BETTER_AUTH_SECRET on the deployment");
 		} else {
-			// Generated here rather than shelled out to `openssl`: one less thing to
-			// have installed, and one less quoting rule to get right.
-			const secret = randomBytes(32).toString("base64");
-			await offer(
-				"deployment BETTER_AUTH_SECRET",
-				"without it Better Auth cannot sign a session",
-				["bunx", ["convex", "env", "set", "BETTER_AUTH_SECRET", secret]],
-				{ blocking: true },
-			);
+			steps.push({
+				id: "auth-secret",
+				label: "Generate BETTER_AUTH_SECRET",
+				hint: "without it Better Auth cannot sign a session",
+				manual:
+					'bunx convex env set BETTER_AUTH_SECRET "$(openssl rand -base64 32)"',
+				// Generated here rather than shelled out to openssl: one less thing to
+				// have installed, and one less quoting rule to get right.
+				act: async () =>
+					run("BETTER_AUTH_SECRET", [
+						"bunx",
+						[
+							"convex",
+							"env",
+							"set",
+							"BETTER_AUTH_SECRET",
+							randomBytes(32).toString("base64"),
+						],
+					]),
+			});
 		}
 	}
 
-	/* -- optional, and each one is a decision -------------------------------- */
+	/* -- analytics, optional ------------------------------------------------- */
 
 	if (/^VITE_POSTHOG_KEY=\S/m.test(envLocal)) {
-		ok("analytics", "PostHog key present");
-	} else if (CHECK_ONLY) {
-		note("analytics", "off — set VITE_POSTHOG_KEY, or decide against it");
+		settled.push("analytics, with a PostHog key");
 	} else {
-		const key = await ask("\n  PostHog project key, or blank for none?", "");
-		if (key) {
-			appendFileSync(join(ROOT, ".env.local"), `\nVITE_POSTHOG_KEY=${key}\n`);
-			done++;
-			console.log(
-				`  ${BOLD}done${OFF}${DIM}  restart the dev server to bake it in${OFF}\n`,
-			);
-		} else {
-			note("analytics", "off, so nothing is captured and nothing is downloaded");
-		}
+		steps.push({
+			id: "posthog",
+			label: "Turn on analytics",
+			hint: "PostHog — errors from the first visit, product data behind consent",
+			manual: "set VITE_POSTHOG_KEY in .env.local",
+			act: async () => {
+				const key = keep(
+					await text({
+						message: "PostHog project key?",
+						placeholder: "phc_…  — blank to leave it off",
+						defaultValue: "",
+					}),
+				);
+				if (!key) {
+					log.info("Left off. Nothing captured, and the SDK is not downloaded.");
+					return true;
+				}
+				write(
+					".env.local",
+					`${read(".env.local")?.replace(/\s*$/, "")}\nVITE_POSTHOG_KEY=${key}\n`,
+				);
+				log.success("Written. Restart the dev server to bake it in.");
+				return true;
+			},
+		});
 	}
-
-	const schema = read("convex/schema.ts") ?? "";
-	if (/defineSchema\(\{\s*\}\)/.test(schema)) {
-		note("a schema", "still empty, which is fine until it is not — /kernel-schema");
-	} else {
-		ok("a schema");
-	}
-
-	const wrangler = read("wrangler.jsonc") ?? "";
-	if (/^\s*"routes":/m.test(wrangler)) ok("a custom domain");
-	else note("a custom domain", "none, so the Worker answers on workers.dev");
 
 	/* -- the repository ------------------------------------------------------ */
 
 	if (!capture("gh", ["auth", "status"])) {
-		note("GitHub", "gh is not authenticated — gh auth login");
-		report();
+		settled.push("gh is not authenticated, so nothing remote was checked");
+		return finish();
 	}
 
-	let remote = capture("git", ["remote", "get-url", "origin"]);
+	const remote = capture("git", ["remote", "get-url", "origin"]);
+	const hasCommit = Boolean(capture("git", ["rev-parse", "HEAD"]));
 
-	if (!remote) {
-		/*
-		 * The one action here that reaches outside this machine, so it asks twice:
-		 * for the name, and for whether it is private. The command is printed
-		 * before the prompt like every other, which is what makes "yes" answerable
-		 * without trusting anything — creating a repository and pushing to it is
-		 * not something to discover afterwards.
-		 *
-		 * `--source=.` needs a commit to push. `bun create` makes one; a hand
-		 * clone might not, and `gh` would fail with a message about an empty
-		 * repository rather than about the commit, so the check is here.
-		 */
-		if (!capture("git", ["rev-parse", "HEAD"])) {
-			note("GitHub", "nothing committed yet — git add -A && git commit");
-			left++;
-			report();
+	if (remote) {
+		settled.push(`a remote — ${remote.replace(/^.*[:/](?=[^/]+\/[^/]+$)/, "")}`);
+	} else if (!hasCommit) {
+		settled.push("nothing committed yet, so no repository was offered");
+	} else {
+		steps.push({
+			id: "repo",
+			label: "Create the GitHub repository",
+			hint: "and push what is committed",
+			manual: "gh repo create <name> --source=. --private --push",
+			act: async () => {
+				const owner = capture("gh", ["api", "user", "--jq", ".login"]) ?? "";
+				const repo = keep(
+					await text({
+						message: `Repository name, under ${owner}?`,
+						placeholder: slug || "app",
+						defaultValue: slug || "app",
+					}),
+				);
+				const visibility = keep(
+					await select({
+						message: "Who can see it?",
+						initialValue: "--private",
+						options: [
+							{
+								value: "--private",
+								label: "Private",
+								hint: "you, and who you invite",
+							},
+							{ value: "--public", label: "Public", hint: "anybody" },
+						],
+					}),
+				);
+				return run(`${owner}/${repo}`, [
+					"gh",
+					[
+						"repo",
+						"create",
+						repo,
+						"--source=.",
+						visibility,
+						"--push",
+						"--remote=origin",
+					],
+				]);
+			},
+		});
+	}
+
+	/*
+	 * The pipeline's variables, two of which are values already in hand.
+	 *
+	 * Variables and not secrets, which is not a style choice: all three end up in
+	 * a bundle anybody can read, and a variable is visible in the Actions log
+	 * where a secret is masked — which matters the day the question is which
+	 * deployment a build was pointed at.
+	 */
+	if (remote) {
+		const vars = capture("gh", ["variable", "list", "--json", "name"]) ?? "";
+		const secrets = capture("gh", ["secret", "list", "--json", "name"]) ?? "";
+		const missingVars = (
+			[
+				["VITE_CONVEX_URL", cloudUrl],
+				["VITE_CONVEX_SITE_URL", siteUrl],
+			] as [string, string | undefined][]
+		).filter(([key, value]) => value && !vars.includes(`"${key}"`));
+
+		if (missingVars.length) {
+			steps.push({
+				id: "vars",
+				label: "Copy the Convex URLs to the repository",
+				hint: "CI bakes them into the bundle it builds",
+				manual: "gh variable set VITE_CONVEX_URL --body <url>",
+				act: async () => {
+					let all = true;
+					for (const [key, value] of missingVars) {
+						all =
+							run(key, [
+								"gh",
+								["variable", "set", key, "--body", value as string],
+							]) && all;
+					}
+					return all;
+				},
+			});
+		} else {
+			settled.push("the Convex URLs, on the repository");
 		}
 
-		const owner = capture("gh", ["api", "user", "--jq", ".login"]) ?? "";
-		const repo = await ask("\n  repository name?", slug || "app");
-		const visibility =
-			(await ask("  private?", "yes")).toLowerCase().startsWith("n")
-				? "--public"
-				: "--private";
+		if (vars.includes('"PUBLIC_SITE_URL"')) {
+			settled.push("the production URL");
+		} else {
+			steps.push({
+				id: "public-url",
+				label: "Set the production URL",
+				hint: "the post-deploy check asks it which build it is",
+				manual: "gh variable set PUBLIC_SITE_URL --body <url>",
+				act: async () => {
+					const origin = keep(
+						await text({
+							message: "Production URL?",
+							placeholder: "https://…  — blank until there is one",
+							defaultValue: "",
+						}),
+					);
+					if (!origin) {
+						log.info("Skipped. Only the deploy needs it.");
+						return true;
+					}
+					return run("PUBLIC_SITE_URL", [
+						"gh",
+						["variable", "set", "PUBLIC_SITE_URL", "--body", origin],
+					]);
+				},
+			});
+		}
 
-		const created = await offer(
-			"the GitHub repository",
-			`${owner}/${repo}, and it pushes what is committed`,
-			[
-				"gh",
-				["repo", "create", repo, "--source=.", visibility, "--push", "--remote=origin"],
-			],
-		);
-		if (!created) report();
-		remote = capture("git", ["remote", "get-url", "origin"]);
-	} else {
-		ok("the GitHub repository", remote.replace(/^.*[:/](?=[^/]+\/[^/]+$)/, ""));
-	}
+		/*
+		 * The three secrets are never offered. Each is a value only you have, and
+		 * `gh secret set` prompts for it rather than taking it on a command line
+		 * where it would land in a shell history — which a `--body` would. That is
+		 * the line between what this may do and what it may only tell you.
+		 */
+		const missingSecrets = [
+			"CONVEX_DEPLOY_KEY",
+			"CLOUDFLARE_API_TOKEN",
+			"CLOUDFLARE_ACCOUNT_ID",
+		].filter((key) => !secrets.includes(`"${key}"`));
 
-	/* -- what the pipeline reads --------------------------------------------- */
-
-	const secrets = capture("gh", ["secret", "list", "--json", "name"]) ?? "";
-	const vars = capture("gh", ["variable", "list", "--json", "name"]) ?? "";
-	const has = (blob: string, key: string) => blob.includes(`"${key}"`);
-
-	/*
-	 * Three variables the pipeline needs and this script already knows two of.
-	 *
-	 * Variables and not secrets, and the distinction is not a style choice: all
-	 * three end up in a bundle anybody can read, and a variable is visible in the
-	 * Actions log where a secret is masked — which matters the day the question is
-	 * which deployment a build was pointed at.
-	 */
-	const convexUrlValue = envLocal.match(/^VITE_CONVEX_URL=(\S+)/m)?.[1];
-	const convexSiteValue = envLocal.match(/^VITE_CONVEX_SITE_URL=(\S+)/m)?.[1];
-
-	for (const [key, value] of [
-		["VITE_CONVEX_URL", convexUrlValue],
-		["VITE_CONVEX_SITE_URL", convexSiteValue],
-	] as const) {
-		if (has(vars, key)) ok(`variable ${key}`);
-		else if (!value) note(`variable ${key}`, "no local value to copy from");
-		else
-			await offer(
-				`variable ${key}`,
-				"baked into the bundle CI builds",
-				["gh", ["variable", "set", key, "--body", value]],
+		if (missingSecrets.length) {
+			note(
+				`${missingSecrets
+					.map((key) => `gh secret set ${key}`)
+					.join(
+						"\n",
+					)}\n\nEach is a value only you have, and gh prompts for it rather than\ntaking it on a command line. None is needed before the first deploy.`,
+				"Three secrets to set by hand",
 			);
-	}
-
-	if (has(vars, "PUBLIC_SITE_URL")) {
-		ok("variable PUBLIC_SITE_URL");
-	} else {
-		const origin = await ask(
-			"\n  production URL, or blank to skip?",
-			"",
-		);
-		if (origin)
-			await offer(
-				"variable PUBLIC_SITE_URL",
-				"the post-deploy check asks this address which build it is",
-				["gh", ["variable", "set", "PUBLIC_SITE_URL", "--body", origin]],
-			);
-		else note("variable PUBLIC_SITE_URL", "skipped, and only the deploy needs it");
-	}
-
-	/*
-	 * The three secrets are not offered. Each is a value only you have, `gh secret
-	 * set` prompts for it without putting it in a shell history, and none is
-	 * needed before the first deploy. Printing them is the right amount of help.
-	 */
-	const missingSecrets = [
-		"CONVEX_DEPLOY_KEY",
-		"CLOUDFLARE_API_TOKEN",
-		"CLOUDFLARE_ACCOUNT_ID",
-	].filter((key) => !has(secrets, key));
-
-	if (missingSecrets.length) {
-		note(
-			"deployment secrets",
-			`${missingSecrets.length} missing, and none is needed before the first deploy`,
-		);
-		for (const key of missingSecrets)
-			console.log(`       ${DIM}gh secret set ${key}${OFF}`);
-		left++;
-	} else {
-		ok("deployment secrets");
+		} else {
+			settled.push("the deployment secrets");
+		}
 	}
 
 	if (capture("git", ["tag", "--list", "v[0-9]*"])) {
-		ok("a version tag");
-	} else {
-		await offer(
-			"a version tag",
-			"deploy.yml resolves the version from git and refuses a bare commit",
-			["git", ["tag", "-a", "v0.1.0", "-m", "First version."]],
+		settled.push("a version tag");
+	} else if (hasCommit) {
+		steps.push({
+			id: "tag",
+			label: "Pose the first version tag",
+			hint: "deploy.yml refuses a bare commit as a version",
+			manual: 'git tag -a v0.1.0 -m "First version."',
+			act: async () =>
+				run("v0.1.0", ["git", ["tag", "-a", "v0.1.0", "-m", "First version."]]),
+		});
+	}
+
+	finish();
+}
+
+/* -------------------------------------------------------------------------- */
+
+async function finish(): Promise<never> {
+	if (settled.length) note(settled.join("\n"), "Already in place");
+
+	if (stopper) {
+		note(stopper.body, stopper.title);
+		if (CHECK_ONLY) {
+			console.log();
+			process.exit(1);
+		}
+		outro("Blocked on that one step.");
+		process.exit(0);
+	}
+
+	if (!steps.length) {
+		if (CHECK_ONLY) {
+			console.log();
+			process.exit(0);
+		}
+		outro("Everything is set up.");
+		process.exit(0);
+	}
+
+	if (CHECK_ONLY) {
+		note(
+			steps.map((step) => `${step.label}\n  ${step.manual}`).join("\n\n"),
+			`${steps.length} to do`,
+		);
+		console.log();
+		process.exit(0);
+	}
+
+	/*
+	 * One screen, everything on it, all of it pre-selected.
+	 *
+	 * A multiselect rather than a run of yes/no questions: you see what is coming,
+	 * you can drop one without answering the rest, and nothing has happened yet
+	 * while you are deciding.
+	 */
+	const chosen = keep(
+		await multiselect<string>({
+			message: "What should this do? Space toggles, enter confirms.",
+			options: steps.map((step) => ({
+				value: step.id,
+				label: step.label,
+				hint: step.hint,
+			})),
+			initialValues: steps.map((step) => step.id),
+			required: false,
+		}),
+	);
+
+	let failures = 0;
+	for (const step of steps.filter((s) => chosen.includes(s.id))) {
+		if (!(await step.act())) failures++;
+	}
+
+	const skipped = steps.filter((step) => !chosen.includes(step.id));
+	if (skipped.length) {
+		note(
+			skipped.map((step) => `${step.label}\n  ${step.manual}`).join("\n\n"),
+			"Left for you",
 		);
 	}
 
-	report();
+	outro(
+		failures
+			? `${failures} step${failures > 1 ? "s" : ""} failed — the command is above each one.`
+			: "Done.",
+	);
+	process.exit(0);
 }
 
 main();

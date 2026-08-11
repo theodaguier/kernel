@@ -44,12 +44,18 @@ bun run setup        # asks, then does it
 bun run dev
 ```
 
-`bun run setup` is interactive. It works out what is missing, **shows the exact command
-before running it**, and `n` skips any step. It names the app, sets the two Convex
-deployment variables without which every page returns
-`{"status":500,"unhandled":true,"message":"HTTPError"}`, offers the first version tag, and
-stops at the one step it cannot run for you — `bunx convex dev`, which is interactive and
-keeps running afterwards.
+`bun run setup` **detects everything in silence, then asks once.** What is missing arrives
+on one screen, pre-selected — space toggles, enter confirms — and only the steps you keep
+ask for values.
+
+It names the app, sets the two Convex deployment variables without which every page returns
+`{"status":500,"unhandled":true,"message":"HTTPError"}`, takes a PostHog key, creates the
+GitHub repository and pushes, copies the Convex URLs to it as repository variables, and
+poses the first version tag. It stops at the one step it cannot run for you — `bunx convex
+dev`, which is interactive and keeps running afterwards.
+
+The command each step runs is printed as it runs, so the transcript afterwards is the list
+of what happened and every line of it can be replayed by hand.
 
 `bun run setup --check` is the same thing with nothing behind it: a report, for when you
 want the list rather than the doing. CI uses that one.

@@ -183,6 +183,10 @@ export const ROLES: Record<string, { group: Group; role: string }> = {
 		group: "data",
 		role: "It, packaged as a Convex component: it owns its tables inside the backend.",
 	},
+	"@clack/prompts": {
+		group: "build",
+		role: "The prompts in scripts/setup.ts. Select, multiselect, text, and a Ctrl+C that leaves nothing half-done.",
+	},
 	"@biomejs/biome": {
 		group: "build",
 		role: "Format and lint, one tool. No ESLint, no Prettier.",
