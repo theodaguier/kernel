@@ -39,20 +39,20 @@ proves nothing about the palette that ships.
 ```
 bun create theodaguier/kernel my-app
 cd my-app
-bunx convex dev      # creates the deployment, writes .env.local
-
-bunx convex env set SITE_URL http://localhost:3000
-bunx convex env set BETTER_AUTH_SECRET "$(openssl rand -base64 32)"
-
-bun run setup
+bunx convex dev      # in another terminal, and leave it running
+bun run setup        # asks, then does it
 bun run dev
 ```
 
-**The two `convex env set` lines are not optional and nothing sets them for you.** They live
-on the deployment, not in `.env.local`. Without them Better Auth has no base URL and no
-signing key, and every page returns
-`{"status":500,"unhandled":true,"message":"HTTPError"}` while the static assets serve
-perfectly.
+`bun run setup` is interactive. It works out what is missing, **shows the exact command
+before running it**, and `n` skips any step. It names the app, sets the two Convex
+deployment variables without which every page returns
+`{"status":500,"unhandled":true,"message":"HTTPError"}`, offers the first version tag, and
+stops at the one step it cannot run for you — `bunx convex dev`, which is interactive and
+keeps running afterwards.
+
+`bun run setup --check` is the same thing with nothing behind it: a report, for when you
+want the list rather than the doing. CI uses that one.
 
 `bun create` downloads the repository, drops the kernel's history, initialises a fresh one,
 installs, **and names the app** — `src/app.config.ts` and `wrangler.jsonc` both take the

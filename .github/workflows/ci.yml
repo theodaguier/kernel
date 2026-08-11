@@ -79,6 +79,16 @@ jobs:
             echo "::notice::no ci:test script. Add one to package.json chaining the harnesses that can run in CI."
           fi
 
+      # `--check` and never the interactive form: a prompt in CI is a job that
+      # hangs until it times out. The script forces this mode when there is no
+      # TTY anyway, and passing it explicitly says so where somebody reads it.
+      #
+      # It does not gate the build. Most of what it reports is about a deployment
+      # this job has no business having, and a pull request from a fork has none
+      # of the credentials it looks for.
+      - name: the setup is coherent
+        run: bun run setup --check || true
+
       - name: build
         run: bun run build
 

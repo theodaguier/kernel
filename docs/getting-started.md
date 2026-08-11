@@ -9,8 +9,12 @@ At any point:
 bun run setup
 ```
 
-It changes nothing. It reports what is done, what is missing, and the exact command for
-each gap. **Fix the first `FAIL`** — the ones under it are usually the same cause.
+**It asks, then it does it.** It works out what is missing, shows the exact command before
+running it, and `n` skips any step. What it will not do is guess at a value only you have —
+those it asks for, with a sensible default in brackets.
+
+`bun run setup --check` is the same thing with nothing behind it: a report, for when you
+want the list rather than the doing. It is what CI runs, and what a script should call.
 
 ---
 
@@ -77,12 +81,15 @@ Leave `bunx convex dev` running in its own terminal while you work.
 
 ### Two variables the deployment needs, and nothing sets for you
 
+`bun run setup` offers both, generates the secret, and asks where the app is served from.
+By hand it is:
+
 ```
 bunx convex env set SITE_URL http://localhost:3000
 bunx convex env set BETTER_AUTH_SECRET "$(openssl rand -base64 32)"
 ```
 
-**Do this now, not at production time.** These live on the Convex deployment rather than in
+**Either way, do it now rather than at production time.** These live on the Convex deployment rather than in
 `.env.local`, because Convex functions have no filesystem to read a `.env` from — and
 `bunx convex dev` does not set them when it creates the deployment.
 
