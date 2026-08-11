@@ -44,7 +44,16 @@ import { dirname, join, relative, resolve } from "node:path";
 const ROOT = resolve(import.meta.dirname, "..");
 const STATE_FILE = join(ROOT, ".kernel-version");
 
-type State = { source: string; tag: string; syncedAt: string };
+/**
+ * `.kernel-version`, and it ships with the kernel carrying the source alone.
+ *
+ * That is what makes `bun run kernel:status` work on a fresh clone without
+ * anybody having to know the URL. `tag` is absent until the first sync writes
+ * it, and its absence is correct rather than incomplete: on a fresh clone the
+ * seeded files ARE the kernel's, so there is nothing for a seeded diff to
+ * compare against.
+ */
+type State = { source: string; tag?: string; syncedAt?: string };
 type Manifest = { owned: string[]; seeded: string[] };
 
 /* -------------------------------------------------------------------------- */

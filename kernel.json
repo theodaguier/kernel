@@ -69,6 +69,7 @@
     ".cursorrules",
     ".env.example",
     ".gitignore",
+    ".kernel-version",
     "AGENTS.md",
     "CLAUDE.md",
     "CONTEXT.md",

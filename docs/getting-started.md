@@ -23,8 +23,22 @@ rm -rf .git && git init && git add -A && git commit -m "From the kernel"
 bun install
 ```
 
-`rm -rf .git` is what makes this an app rather than a fork. The link back to the kernel is
-not git history, it is `.kernel-version` plus `kernel.json` — see `docs/kernel.md`.
+`rm -rf .git` is what makes this an app rather than a fork. **The kernel is not a dependency
+— it is a copy.** Nothing here imports it, nothing resolves to it at build time, and the
+repository builds and deploys with the kernel unreachable. What is external is only the
+update channel: `.kernel-version` records where the kernel lives, `kernel.json` records which
+files it owns, and `bun run kernel:sync` is the one thing that reaches out. `docs/kernel.md`
+is the full account.
+
+`.kernel-version` arrives carrying the source and no version. Pin one when you are ready to
+start tracking updates:
+
+```
+bun run kernel:sync      # records the tag it synced from
+```
+
+On a fresh clone it writes nothing — the files already are the kernel's — and from then on
+`bun run kernel:status` answers what moved upstream.
 
 ## 2. The backend
 
