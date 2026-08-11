@@ -20,14 +20,15 @@ the three instruments that let a direction be judged before it is committed to**
 
 | | the question it settles |
 |---|---|
+| `/manifest` | what is this, what is it made of, and where do I look |
 | `/design` | does a component hold the visual direction, in both themes — and what is the product made of |
 | `/prototype` | do the screens hold together, and is the path between them the one `docs/userflow.md` describes |
 | `/schema` | what is stored, what points at what, and which of those links the database enforces |
 
-None of the three ships — they 404 in production, by a guard on the route rather than a
+None of the four ships — they 404 in production, by a guard on the route rather than a
 build flag, so they stay one `bun run dev` away and never need a special command to reach.
 
-All three are **derived from the product rather than drawn beside it**. `/schema` reads
+All four are **derived from the product rather than drawn beside it**. `/schema` reads
 `convex/schema.ts` as an object, `/prototype` renders the product's own views fed frozen
 data, `/design` reads the same tokens the product does. A catalogue with its own palette
 proves nothing about the palette that ships.

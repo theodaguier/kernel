@@ -59,6 +59,7 @@
     "src/routes/__root.tsx",
     "src/routes/api/**",
     "src/routes/design.tsx",
+    "src/routes/manifest.tsx",
     "src/routes/prototype.tsx",
     "src/routes/schema.tsx",
     "tsconfig.json",

@@ -1,11 +1,12 @@
 # Design tooling
 
-Three pages exist to be looked at rather than shipped: `/design`, the documentation, `/prototype`,
-the flow board, and `/schema`, the data model. They answer different questions and none answers
-another's.
+Four pages exist to be looked at rather than shipped: `/manifest`, the front door, `/design`,
+the documentation, `/prototype`, the flow board, and `/schema`, the data model. They answer
+different questions and none answers another's.
 
 | | question it settles |
 |---|---|
+| `/manifest` | what is this, what is it made of, and where do I look |
 | `/design` | does a component hold the visual direction, in both themes — and, under Technical, what the product is made of |
 | `/prototype` | do the screens hold together, and is the path between them the one `docs/userflow.md` describes |
 | `/schema` | what is stored, what points at what, and which of those links the database enforces |
@@ -20,9 +21,34 @@ machine's name — links point at it — and the descriptor is the reader's.
 
 ---
 
+## The front door: `/manifest`
+
+`src/routes/manifest.tsx`. It exists because a fresh clone's home screen said "nothing has
+been built yet" and listed three routes, which is a placeholder pretending to be a page.
+
+**Everything on it is derived**, which is what makes it worth keeping once the product
+exists: the layers from `src/config/stack.ts`, the dependency count from `package.json`, the
+tables from `convex/schema.ts` read as an object, the build from the literals Vite bakes in,
+whether analytics is on from whether a key was configured. Nothing on it is a second copy,
+so nothing on it can go stale — the rule `/schema` and the Libraries page follow, applied to
+the front door.
+
+Two lists are written by hand, because neither is derivable: the three instruments with the
+question each settles, and the documents with what each owns. Both are the kernel's and both
+change about once a year.
+
+It keeps a local `Path` component for anything a reader might copy. `Mono` uppercases, which
+is right for a label and wrong for a path — `CONTEXT.MD` opens no file and `/DESIGN` is not
+an address. The technical pages keep an `Ident` for the same reason.
+
+The seeded home screen links to it and says so. When `/kernel-screens` replaces that home
+with the product, this page stays.
+
+---
+
 ## None of them ships
 
-All three routes carry the same guard:
+All four routes carry the same guard:
 
 ```ts
 beforeLoad: () => {

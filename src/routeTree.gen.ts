@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DesignRouteImport } from './routes/design'
+import { Route as ManifestRouteImport } from './routes/manifest'
 import { Route as PrototypeRouteImport } from './routes/prototype'
 import { Route as SchemaRouteImport } from './routes/schema'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
@@ -24,6 +25,11 @@ const IndexRoute = IndexRouteImport.update({
 const DesignRoute = DesignRouteImport.update({
   id: '/design',
   path: '/design',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ManifestRoute = ManifestRouteImport.update({
+  id: '/manifest',
+  path: '/manifest',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrototypeRoute = PrototypeRouteImport.update({
@@ -50,6 +56,7 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/design': typeof DesignRoute
+  '/manifest': typeof ManifestRoute
   '/prototype': typeof PrototypeRoute
   '/schema': typeof SchemaRoute
   '/api/health': typeof ApiHealthRoute
@@ -58,6 +65,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/design': typeof DesignRoute
+  '/manifest': typeof ManifestRoute
   '/prototype': typeof PrototypeRoute
   '/schema': typeof SchemaRoute
   '/api/health': typeof ApiHealthRoute
@@ -67,6 +75,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/design': typeof DesignRoute
+  '/manifest': typeof ManifestRoute
   '/prototype': typeof PrototypeRoute
   '/schema': typeof SchemaRoute
   '/api/health': typeof ApiHealthRoute
@@ -75,13 +84,27 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/design' | '/prototype' | '/schema' | '/api/health' | '/api/auth/$'
+    | '/'
+    | '/design'
+    | '/manifest'
+    | '/prototype'
+    | '/schema'
+    | '/api/health'
+    | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/design' | '/prototype' | '/schema' | '/api/health' | '/api/auth/$'
+  to:
+    | '/'
+    | '/design'
+    | '/manifest'
+    | '/prototype'
+    | '/schema'
+    | '/api/health'
+    | '/api/auth/$'
   id:
     | '__root__'
     | '/'
     | '/design'
+    | '/manifest'
     | '/prototype'
     | '/schema'
     | '/api/health'
@@ -91,6 +114,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DesignRoute: typeof DesignRoute
+  ManifestRoute: typeof ManifestRoute
   PrototypeRoute: typeof PrototypeRoute
   SchemaRoute: typeof SchemaRoute
   ApiHealthRoute: typeof ApiHealthRoute
@@ -111,6 +135,13 @@ declare module '@tanstack/react-router' {
       path: '/design'
       fullPath: '/design'
       preLoaderRoute: typeof DesignRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/manifest': {
+      id: '/manifest'
+      path: '/manifest'
+      fullPath: '/manifest'
+      preLoaderRoute: typeof ManifestRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/prototype': {
@@ -147,6 +178,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DesignRoute: DesignRoute,
+  ManifestRoute: ManifestRoute,
   PrototypeRoute: PrototypeRoute,
   SchemaRoute: SchemaRoute,
   ApiHealthRoute: ApiHealthRoute,

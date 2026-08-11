@@ -1,0 +1,230 @@
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+
+import { APP } from "#/app.config.ts";
+import { Mono } from "#/components/design/demo.tsx";
+import { LAYERS } from "#/config/stack.ts";
+import { ANALYTICS_ENABLED } from "#/lib/analytics.ts";
+import { BUILD } from "#/lib/version.ts";
+import schema from "../../convex/schema";
+import pkg from "../../package.json";
+
+/**
+ * What this app is, what it is made of, and where to look.
+ *
+ * The fourth non-shipping page, and the one the other three are reached from. It
+ * exists because a fresh clone's home screen said "nothing has been built yet"
+ * and listed three routes — which is a placeholder pretending to be a page. This
+ * one is not a placeholder: it answers a question that stays worth asking long
+ * after the product exists.
+ *
+ * **Everything on it is derived.** The layers come from `src/config/stack.ts`,
+ * the dependency count and the runtime from `package.json`, the tables from
+ * `convex/schema.ts` read as an object, the build from the literals Vite bakes
+ * in, whether analytics is on from whether a key was configured. Nothing here is
+ * a second copy of anything, so nothing here can go stale — which is the same
+ * rule `/schema` and the Libraries page follow, applied to the front door.
+ *
+ * It carries the same production guard as the other three. A page that prints
+ * the shape of the system is a page a reader has no business on, and one
+ * reachable from the web always ends up indexed.
+ */
+export const Route = createFileRoute("/manifest")({
+	beforeLoad: () => {
+		if (import.meta.env.PROD) throw notFound();
+	},
+	component: Manifest,
+});
+
+/** The three instruments, and the question each one settles. */
+const INSTRUMENTS: [string, string, string][] = [
+	[
+		"/design",
+		"the documentation",
+		"does a component hold the direction, in both themes — and what is this made of",
+	],
+	[
+		"/prototype",
+		"the flow board",
+		"do the screens hold together, and is the path between them the one the journeys describe",
+	],
+	[
+		"/schema",
+		"the data model",
+		"what is stored, what points at what, and which links the database enforces",
+	],
+];
+
+/**
+ * The documents, and what each owns.
+ *
+ * One question each, and none repeats another — that is the property worth
+ * stating on a page somebody reads before opening any of them. They are listed
+ * rather than linked because they are files in the repository, not routes, and a
+ * link that opens nothing is worse than a path you can copy.
+ */
+const DOCUMENTS: [string, string][] = [
+	["CONTEXT.md", "the domain: the glossary, the invariants, what is ignored"],
+	["docs/ux.md", "every screen, and every named state"],
+	["docs/userflow.md", "the journeys, and the decided edge cases"],
+	["docs/layout.md", "the column, the grid, the density"],
+	[
+		"docs/guidelines.md",
+		"the conventions this product needs and no other would",
+	],
+	["docs/stack.md", "what follows from the tools. Owned by the kernel"],
+	[
+		"docs/analytics.md",
+		"PostHog: errors from the first visit, product data behind consent",
+	],
+	[
+		"docs/design-tooling.md",
+		"the three pages above, and the recipes for adding to them",
+	],
+	["docs/kernel.md", "what the kernel owns, and how an update arrives"],
+	["docs/deploying.md", "how a push to main reaches production"],
+	[
+		"docs/releasing.md",
+		"when a tag is worth posing, and what its message says",
+	],
+];
+
+/**
+ * A path, in the annotation register but without the transform.
+ *
+ * `Mono` uppercases, which is right for a label and wrong for anything a reader
+ * will copy — `CONTEXT.MD` opens no file and `/DESIGN` is not an address.
+ * `docs/design-tooling.md` names this trap and the technical pages already keep
+ * a local `Ident` for the same reason.
+ */
+function Path({ children }: { children: React.ReactNode }) {
+	return (
+		<span className="pt-px font-mono text-[0.8125rem] text-foreground">
+			{children}
+		</span>
+	);
+}
+
+function Row({
+	label,
+	mono = false,
+	children,
+}: {
+	label: string;
+	/** A word is a label and goes in caps. A path is copied and does not. */
+	mono?: boolean;
+	children: React.ReactNode;
+}) {
+	return (
+		<div className="grid grid-cols-[13rem_1fr] gap-4 py-2">
+			{mono ? <Mono className="pt-px">{label}</Mono> : <Path>{label}</Path>}
+			<div className="max-w-[68ch] text-[0.9375rem] leading-[1.5]">
+				{children}
+			</div>
+		</div>
+	);
+}
+
+function Section({
+	title,
+	children,
+}: {
+	title: string;
+	children: React.ReactNode;
+}) {
+	return (
+		<section className="flex flex-col">
+			{/* The annotation register, which is how this project marks everything
+			    that is scaffolding rather than product. No rules, no frames: what
+			    separates the two is a register and never a line. */}
+			<Mono className="pb-3">{title}</Mono>
+			{children}
+		</section>
+	);
+}
+
+function Manifest() {
+	const tables = Object.keys(schema.tables);
+	const dependencies = Object.keys(pkg.dependencies ?? {}).length;
+
+	return (
+		<div className="min-h-svh bg-background">
+			<div className="mx-auto flex w-full max-w-wide flex-col gap-12 p-gutter py-16">
+				<header className="flex flex-col gap-3">
+					<h1 className="font-medium text-[2.5rem] leading-none tracking-tight">
+						{APP.name}
+					</h1>
+					<p className="max-w-[64ch] text-[0.9375rem] text-muted-foreground leading-[1.6]">
+						Everything on this page is read from the thing it describes. Nothing
+						is written twice, so nothing here can disagree with the code.
+					</p>
+				</header>
+
+				<Section title="Look at it">
+					{INSTRUMENTS.map(([path, name, question]) => (
+						<Link
+							key={path}
+							to={path}
+							className="grid grid-cols-[13rem_1fr] gap-4 rounded-md py-2 transition-colors hover:bg-surface"
+						>
+							<Path>{path}</Path>
+							<div className="max-w-[68ch] text-[0.9375rem] leading-[1.5]">
+								{name}
+								<span className="block text-muted-foreground">{question}</span>
+							</div>
+						</Link>
+					))}
+				</Section>
+
+				<Section title="Made of">
+					{LAYERS.map(([layer, what, where]) => (
+						<Row key={layer} label={layer} mono>
+							{what}
+							<span className="block text-muted-foreground">{where}</span>
+						</Row>
+					))}
+				</Section>
+
+				<Section title="Right now">
+					<Row label="version" mono>
+						<span data-numeric>{BUILD.version}</span>
+						<span className="block text-muted-foreground">
+							{BUILD.commit}, built{" "}
+							{BUILD.builtAt.replace("T", " ").slice(0, 16)}
+						</span>
+					</Row>
+					<Row label="schema" mono>
+						{tables.length
+							? tables.join(", ")
+							: "no tables yet — /kernel-schema writes the first"}
+					</Row>
+					<Row label="dependencies" mono>
+						<span data-numeric>{dependencies}</span> in the manifest
+						<span className="block text-muted-foreground">
+							each one named and argued on /design, entry Libraries
+						</span>
+					</Row>
+					<Row label="analytics" mono>
+						{ANALYTICS_ENABLED
+							? "on — errors from the first visit, product data behind consent"
+							: "off — nothing captured, and the SDK is not downloaded"}
+					</Row>
+				</Section>
+
+				<Section title="Written down">
+					{DOCUMENTS.map(([path, owns]) => (
+						<Row key={path} label={path}>
+							{owns}
+						</Row>
+					))}
+				</Section>
+
+				<footer className="text-muted-foreground">
+					<Mono>
+						this page does not ship — it 404s in production, like the three
+						above
+					</Mono>
+				</footer>
+			</div>
+		</div>
+	);
+}
