@@ -13,6 +13,7 @@
     "so a file an app added under an owned directory is safe."
   ],
   "owned": [
+    ".agents/skills/kernel-*/**",
     ".claude/skills/kernel-*/**",
     ".github/workflows/**",
     ".vscode/**",
@@ -62,6 +63,7 @@
     "vite.config.ts"
   ],
   "seeded": [
+    ".agents/skills/**",
     ".claude/skills/**",
     ".cursorrules",
     ".env.example",

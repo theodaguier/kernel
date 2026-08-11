@@ -70,6 +70,16 @@ It targets the newest annotated `v*` tag on the kernel. `--tag v0.4.0` pins an o
 `.kernel-version` holds the source, the tag and the date. It is the only state, and an app
 that loses it can recover by syncing with an explicit `--source` and `--tag`.
 
+**Commit it.** It is a fact about this repository, not a local scratch file — two clones of
+the same app that disagree about which kernel they are on will disagree about which files
+are safe to edit. The dirty-tree check ignores this one path for the same reason, since the
+script writes it itself.
+
+The script updates itself, and that is not a trick: `scripts/kernel-sync.ts` is owned like
+anything else, so a sync that improves it improves it here too. The one consequence worth
+knowing is that a fix to the sync script only takes effect on the sync *after* the one that
+pulled it in.
+
 ### The seeded report is work, not noise
 
 Owned files are written for you. Seeded ones are not, and the report is the only signal that
