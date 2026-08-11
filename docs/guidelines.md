@@ -104,3 +104,13 @@ of cases justifies it.
 
 What is worth writing down whatever the scale: **which claims are measured rather than inspected.**
 A rule that a payload never exceeds a size is proven by weighing the response, and by nothing else.
+
+### `ci:test` is what the pipeline runs
+
+`.github/workflows/ci.yml` runs one script, `ci:test`, and it is the app that decides what that
+chains. The workflow is owned by the kernel, so a step added to it would be lost at the next sync;
+`package.json` is the app's, so the seam lives there.
+
+Chain into it only the harnesses that **can** run in CI. A harness needing a live deployment, a
+server on localhost or a network call stays out and gets run by hand — and say so here, beside the
+harness, or somebody will add it to the chain and spend an afternoon on a red pipeline.

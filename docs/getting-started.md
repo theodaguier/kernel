@@ -1,0 +1,211 @@
+# From a clone to a deployed app
+
+One path, in order. Nothing here is optional and nothing is out of order — each step is
+what makes the next one possible.
+
+At any point:
+
+```
+bun run setup
+```
+
+It changes nothing. It reports what is done, what is missing, and the exact command for
+each gap. **Fix the first `FAIL`** — the ones under it are usually the same cause.
+
+---
+
+## 1. The repository
+
+```
+git clone git@github.com:theodaguier/kernel.git my-app
+cd my-app
+rm -rf .git && git init && git add -A && git commit -m "From the kernel"
+bun install
+```
+
+`rm -rf .git` is what makes this an app rather than a fork. The link back to the kernel is
+not git history, it is `.kernel-version` plus `kernel.json` — see `docs/kernel.md`.
+
+## 2. The backend
+
+```
+bunx convex dev
+```
+
+This creates the deployment and writes `.env.local` with both Convex URLs. **It comes
+before `bun run dev`, and that is not a preference.** Both URLs are baked into the bundle
+at build time rather than read at runtime, so a dev server started without them fails on
+the first request. The error says exactly that, and it still surprises people once.
+
+`docs/stack.md` argues why they are baked. The short version: a Cloudflare Worker has no
+ambient environment, only the bindings declared for it, and the failure mode when this is
+got wrong is every page returning 500 while the static assets serve perfectly.
+
+Leave `bunx convex dev` running in its own terminal while you work.
+
+## 3. The app
+
+```
+bun run dev
+```
+
+Then, in Claude Code, five staged skills. Each stops and hands you something to look at
+before the next one runs.
+
+| | writes | you check |
+|---|---|---|
+| `/kernel-new` | `src/app.config.ts`, `CONTEXT.md` | the glossary — everything downstream uses those words |
+| `/kernel-direction` | the token layer in `src/styles.css` | `/design?c=colors`, **in both themes** |
+| `/kernel-docs` | `docs/ux.md`, `userflow.md`, `layout.md` | `ux.md`, which the next two implement |
+| `/kernel-schema` | `convex/schema.ts`, `convex/rules/` | `/schema` — the board is derived, so a wrong model is visible |
+| `/kernel-screens` | routes, views, the flow board | `/prototype` — every named state has a frame |
+
+You can stop after any of them and come back. There is no state file: which stage you are
+at is legible from the files themselves.
+
+---
+
+## 4. Production, once
+
+Everything below is done once, in this order, and then never again.
+
+### The repository on GitHub
+
+```
+gh repo create <owner>/<name> --private --source=. --push
+git tag -a v0.1.0 -m "First deploy." && git push origin v0.1.0
+```
+
+**The tag is not optional.** A tag is the version and nothing else is: `deploy.yml` resolves
+it with `git describe` and **refuses a bare commit**, because a build whose version names no
+release is worse than no version at all. Without a reachable `v*` tag the first deploy fails
+on its version step, with a message saying so.
+
+### Convex production
+
+```
+bunx convex deploy                                    # once, by hand, it asks for confirmation
+bunx convex env set --prod SITE_URL <the app's origin>
+bunx convex env set --prod BETTER_AUTH_SECRET "$(openssl rand -base64 32)"
+```
+
+`SITE_URL` is the one to get right. `convex/http.ts` uses it for
+`Access-Control-Allow-Origin` and `convex/auth.ts` passes it to Better Auth as its base URL.
+Wrong, and the page loads perfectly while every cross-origin call fails: the browser console
+says `blocked by CORS policy` and the server logs say nothing at all. A mismatched port is
+enough.
+
+Google sign-in is optional and disabled when either variable is absent, which is deliberate:
+
+```
+bunx convex env set --prod GOOGLE_CLIENT_ID <id>
+bunx convex env set --prod GOOGLE_CLIENT_SECRET <secret>
+```
+
+The authorised redirect URI in the Google console is `<SITE_URL>/api/auth/callback/google`
+— the **site**, never the Convex `.site` URL.
+
+### Cloudflare
+
+In `wrangler.jsonc`: set `name` to the app's slug, and uncomment `routes` with the domain
+once the zone exists on the same Cloudflare account.
+
+Declaring the domain there rather than clicking it in the dashboard is what makes
+`wrangler deploy` create and maintain the DNS record itself — no A record to write, no
+certificate to obtain, no reverse proxy in the path. Without a route the Worker still
+deploys and answers on `<name>.<subdomain>.workers.dev`, which is enough to check a build.
+
+### The three secrets and the three variables
+
+```
+gh secret set CONVEX_DEPLOY_KEY        # Convex dashboard, Settings, Deploy keys, production
+gh secret set CLOUDFLARE_API_TOKEN     # Cloudflare, My Profile, API tokens, Edit Workers
+gh secret set CLOUDFLARE_ACCOUNT_ID    # Cloudflare, Workers overview, right-hand column
+
+gh variable set VITE_CONVEX_URL        # the .cloud URL, from .env.local but the PROD one
+gh variable set VITE_CONVEX_SITE_URL   # the same, ending in .site
+gh variable set PUBLIC_SITE_URL        # where the app is served from
+```
+
+**Secrets against variables is not a style choice.** The three `VITE_*` and `PUBLIC_SITE_URL`
+are variables because they are not secret, they are baked into a bundle anybody can read,
+and a variable is visible in the Actions log where a secret is masked — which matters when
+the question is *which deployment did that build point at*.
+
+`deploy.yml` checks all three secrets before doing anything and names the missing ones. That
+check exists because without it the first thing to fail is `convex deploy`, reporting "No
+CONVEX_DEPLOYMENT set, run npx convex dev to configure a Convex project" — an accurate
+sentence that sends you to configure a local development deployment, which is neither the
+problem nor the fix.
+
+Then `bun run setup` should be green.
+
+---
+
+## 5. What happens on a push
+
+`.github/workflows/deploy.yml`, on every push to `main` and on nothing else.
+
+1. **`ci.yml` runs first**, through `needs:` rather than `workflow_run`. That is a real
+   barrier: a push that does not typecheck never reaches production. The `workflow_run`
+   alternative fires after the fact and cannot stop anything.
+2. **The version is resolved from the clean tree**, before anything ships. `convex deploy`
+   regenerates `convex/_generated`, and if a byte moves the tree is dirty — at which point
+   the stamp refuses, correctly, but *after* the backend has shipped and *before* it has
+   been named. Resolving first makes `-dirty` structurally unreachable in the step that
+   would reject it.
+3. **Convex, then the stamp, then the bundle, then the Worker.** Convex first because its
+   schema validation is the cheapest rejection in the pipeline. The stamp after the deploy
+   and never before: stamping first opens a window where the deployment claims a version
+   whose code is not live, and a stale answer beats a false one.
+4. **Both halves are asked which build they are**, and the run fails if they disagree with
+   the version it just shipped.
+
+The two halves deploy separately and disagree for about a minute at each push. That skew is
+ratified rather than fought — it is why no product code subscribes to the backend's version
+query.
+
+## 6. Cutting a release
+
+```
+git tag -a v0.3.1 && git push origin v0.3.1
+```
+
+Annotated (`-a`) and never lightweight: `git describe` without `--tags` only sees annotated
+ones, and the two kinds must not be able to disagree. The message is written in an editor
+rather than passed with `-m`, because **the message is the release note** — `release.yml`
+publishes it verbatim as the GitHub Release.
+
+`git push origin <tag>` and not `git push --tags`: one tag, chosen, rather than every tag
+the local clone happens to hold.
+
+**A tag ships nothing.** `main` deploys on every push, so a tag arrives after the fact and
+names a build that is already live. There is no `CHANGELOG.md`: the exhaustive list of
+changes is the compare view, which the workflow links, and a note is worth writing only
+where it says something the diff cannot.
+
+`docs/releasing.md` argues when a tag is worth posing and what its message has to say.
+
+---
+
+## Checking it by hand
+
+```
+curl -s "$SITE_URL/api/health"           # which bundle is live
+curl -s "$VITE_CONVEX_SITE_URL/version"  # which backend is live
+```
+
+Both should name the same version within a minute of each other.
+
+`/api/health` exists because the page cannot be asked: the shell is streamed, so a grep over
+the body would be measuring how fast the page settles rather than which bundle answered.
+
+## Where to look next
+
+| | |
+|---|---|
+| `docs/stack.md` | every trap that cost a day to find. Read it before debugging auth |
+| `docs/kernel.md` | what the kernel owns, and how an update arrives |
+| `docs/deploying.md` | the pipeline in full, with this app's real addresses |
+| `docs/design-tooling.md` | `/design`, `/prototype`, `/schema`, and the recipes for adding to them |
+| `CONTEXT.md` | the domain. Read it before writing anything |

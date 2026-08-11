@@ -52,11 +52,32 @@ jobs:
       - name: typecheck
         run: bun run typecheck
 
-      - name: the pure rules hold
-        run: bun run test:rules
-
-      - name: the catalogue holds
-        run: bun run test:catalog
+      # One script, `ci:test`, and the app decides what it chains.
+      #
+      # This file is owned by the kernel, so an app cannot add a step to it —
+      # the edit would be lost at the next sync. `ci:test` is the seam: it lives
+      # in `package.json`, which is the app's, and it names exactly the harnesses
+      # that can run here.
+      #
+      # "Can run here" is the whole point of it being a choice rather than a
+      # discovery over `test*`. A harness that needs a live deployment, a server
+      # on localhost or a network call belongs in the app's own hands and not in
+      # this pipeline, and only the app knows which of its harnesses those are.
+      #
+      # Absent, the step passes: a fresh clone gets a green pipeline on its first
+      # push, and a CI that fails before you have written a line teaches you to
+      # ignore it.
+      - name: the rules hold
+        run: |
+          set -euo pipefail
+          # Looked up rather than attempted. `bun test` is a real bun subcommand,
+          # so `bun run <missing script>` does not always fail the way you expect
+          # — `docs/stack.md` argues the general form of this trap.
+          if jq -e '.scripts["ci:test"]' package.json > /dev/null; then
+            bun run ci:test
+          else
+            echo "::notice::no ci:test script. Add one to package.json chaining the harnesses that can run in CI."
+          fi
 
       - name: build
         run: bun run build

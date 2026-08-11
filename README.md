@@ -2,8 +2,20 @@
 
 A boilerplate that carries a method rather than a starting point.
 
-What a clone gives you is not a blank app with the wiring done — it is the wiring done
-**and the three instruments that let a direction be judged before it is committed to**:
+[![ci](https://github.com/theodaguier/kernel/actions/workflows/ci.yml/badge.svg)](https://github.com/theodaguier/kernel/actions/workflows/ci.yml)
+[![deploy](https://github.com/theodaguier/kernel/actions/workflows/deploy.yml/badge.svg)](https://github.com/theodaguier/kernel/actions/workflows/deploy.yml)
+[![releases](https://img.shields.io/badge/releases-annotated_v*_tags-0b0b0b)](https://github.com/theodaguier/kernel/releases)
+
+[![TanStack Start](https://img.shields.io/badge/TanStack_Start-ff4154?logo=react&logoColor=white)](https://tanstack.com/start)
+[![Convex](https://img.shields.io/badge/Convex-f04?logo=convex&logoColor=white)](https://convex.dev)
+[![Better Auth](https://img.shields.io/badge/Better_Auth-000)](https://better-auth.com)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare_Workers-f38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com)
+[![Tailwind v4](https://img.shields.io/badge/Tailwind_v4-38bdf8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+[![Biome](https://img.shields.io/badge/Biome-60a5fa?logo=biome&logoColor=white)](https://biomejs.dev)
+[![bun](https://img.shields.io/badge/bun-1.3.9-fbf0df?logo=bun&logoColor=black)](https://bun.sh)
+
+What a clone gives you is not a blank app with the wiring done. It is the wiring done **and
+the three instruments that let a direction be judged before it is committed to**:
 
 | | the question it settles |
 |---|---|
@@ -11,40 +23,45 @@ What a clone gives you is not a blank app with the wiring done — it is the wir
 | `/prototype` | do the screens hold together, and is the path between them the one `docs/userflow.md` describes |
 | `/schema` | what is stored, what points at what, and which of those links the database enforces |
 
-None of the three ships. All three are derived from the product rather than drawn beside
-it: `/schema` reads `convex/schema.ts` as an object, `/prototype` renders the product's own
-views fed frozen data, `/design` reads the same tokens the product does. A catalogue with
-its own palette proves nothing about the palette that ships.
+None of the three ships — they 404 in production, by a guard on the route rather than a
+build flag, so they stay one `bun run dev` away and never need a special command to reach.
 
-## The stack
+All three are **derived from the product rather than drawn beside it**. `/schema` reads
+`convex/schema.ts` as an object, `/prototype` renders the product's own views fed frozen
+data, `/design` reads the same tokens the product does. A catalogue with its own palette
+proves nothing about the palette that ships.
 
-TanStack Start on a Cloudflare Worker, Convex as the backend, Better Auth as a Convex
-component, Tailwind v4 with a CSS-first token layer, the shadcn kit, Biome, bun. The
-version is resolved from git tags and from nothing else.
+---
 
-Every trap that cost a day to find is written down in `docs/stack.md` — the Better Auth ×
-Convex integration and what does *not* apply from the standard docs, the exact version pin
-and why loosening it breaks a type three files away, the Cloudflare Worker environment trap
-and why both Convex URLs are baked into the bundle. That file is the most valuable thing
-here.
-
-## Starting an app
+## Install
 
 ```
 git clone git@github.com:theodaguier/kernel.git my-app
 cd my-app && rm -rf .git && git init
 bun install
-bunx convex dev          # creates the deployment, writes .env.local
+bunx convex dev      # creates the deployment, writes .env.local
+bun run dev
 ```
 
-**The Convex step is not optional and it comes before `bun run dev`.** Both Convex URLs are
-baked into the bundle at build time rather than read at runtime — `docs/stack.md` argues
-why, and it was learned on a Cloudflare Worker — so a dev server started without them
-fails on the first request with a message saying exactly that. It is the right error and
-it still surprises people once.
+```
+bun run setup
+```
 
-Then, in Claude Code, five staged skills. Each stops and asks you to look at something
-before the next one runs:
+`setup` changes nothing. It reports what is done, what is missing, and the exact command for
+each gap — the app's name, the Convex deployment, the Worker's name, the three repository
+secrets, the three variables, the version tag. Run it whenever you are not sure what is
+left.
+
+**`bunx convex dev` comes before `bun run dev`.** Both Convex URLs are baked into the bundle
+at build time rather than read at runtime, so a dev server started without them fails on the
+first request. The error says exactly that, and it still surprises people once.
+
+`docs/getting-started.md` is the whole path, from this clone to a deployed app.
+
+## Build
+
+Five staged skills in Claude Code. Each stops and hands you something to look at before the
+next one runs.
 
 | | writes | you check |
 |---|---|---|
@@ -54,12 +71,38 @@ before the next one runs:
 | `/kernel-schema` | `convex/schema.ts`, `convex/rules/` | `/schema` — the board is derived, so a wrong model is visible |
 | `/kernel-screens` | the routes, the views, the flow board | `/prototype` — every named state has a frame |
 
-The direction checkpoint is the one that carries the weight. A design system generated in
-one pass and never looked at is exactly how a product ends up looking generated.
+The direction checkpoint carries the most weight. A design system generated in one pass and
+never looked at is exactly how a product ends up looking generated.
 
-## Keeping up with the kernel
+## Ship
 
-Every file here is one of three things, and `kernel.json` says which:
+Push to `main`. That is the whole interface.
+
+```
+ci.yml  →  version from a clean tree  →  convex deploy  →  stamp
+        →  build  →  wrangler deploy  →  both halves report the version
+```
+
+`ci.yml` gates it through `needs:` rather than `workflow_run`, so a push that does not
+typecheck never reaches production. Convex goes first because its schema validation is the
+cheapest rejection in the pipeline. The stamp lands after the deploy and never before: a
+stale answer beats a false one.
+
+**A tag is the version and nothing else is.** `package.json` carries no `version` field and
+must not gain one. `deploy.yml` resolves the version with `git describe` and refuses a bare
+commit, so the first deploy needs a reachable `v*` tag.
+
+```
+git tag -a v0.3.1 && git push origin v0.3.1
+```
+
+Annotated, always — and the message **is** the release note, published verbatim by
+`release.yml`. A tag ships nothing: `main` already deployed, so a tag names a build that is
+live. There is no `CHANGELOG.md`.
+
+## Keep up with the kernel
+
+Every file is one of three things, and `kernel.json` says which:
 
 | | | `kernel:sync` |
 |---|---|---|
@@ -76,14 +119,39 @@ bun run kernel:sync      # write the owned files, report the seeded drift
 Where a file would mix engine and content it is split instead — the rendering stays owned,
 the data it renders moves to `src/config/`. `docs/kernel.md` is the full account.
 
-## Nothing ships until you look at it
+## Every command
 
-```
-bun run dev          # localhost:3000
-bun run typecheck    # twice: the app, then convex/
-bun run check        # biome
-```
+| | |
+|---|---|
+| `bun run setup` | what is done, what is missing, and the command for each gap |
+| `bun run dev` | localhost:3000 |
+| `bun run typecheck` | twice: the app, then `convex/` |
+| `bun run check` | Biome, format and lint |
+| `bun run build` | the client bundle and the server bundle |
+| `bun run deploy` | the whole chain, by hand. CI does this on a push |
+| `bun run version:print` | the string, for a shell |
+| `bun run kernel:status` | what a sync would change |
+| `bun run kernel:sync` | pull the kernel |
 
-`/design`, `/prototype` and `/schema` all 404 in production, by a guard on the route rather
-than a build flag — so they stay one `bun run dev` away and never need a special command to
-reach.
+Always `bun run <script>` and never `bun <script>`: `bun build` and `bun test` are real bun
+subcommands, and would run neither.
+
+## The documents
+
+Each owns exactly one question, and none repeats another.
+
+| | |
+|---|---|
+| `docs/getting-started.md` | from a clone to a deployed app |
+| `docs/stack.md` | every trap that cost a day to find. **Read this before debugging auth** |
+| `docs/kernel.md` | what the kernel owns, and how an update arrives |
+| `docs/design-tooling.md` | the three instruments, and the recipes for adding to them |
+| `docs/layout.md` | the column, the grid, the density |
+| `docs/deploying.md` | the pipeline, with this app's real addresses |
+| `docs/releasing.md` | when a tag is worth posing, and what its message has to say |
+| `CONTEXT.md` | the domain: the glossary, the invariants, what the product ignores |
+
+`docs/stack.md` is the most valuable text here. It holds the Better Auth × Convex
+integration and what does *not* apply from the standard docs, the exact version pin and why
+loosening it breaks a type three files away, the Cloudflare Worker environment trap, and the
+two Vite ordering constraints. Every one of them was learned by being bitten.
