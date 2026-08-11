@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!--
+    Provisional, and deliberately neutral: the project's visual direction is not
+    settled yet. Three bars of increasing height, echoing the game's tier bar —
+    1, then 2, then 4 seconds.
+
+    Monochrome and adaptive: `currentColor` does not apply to a favicon, so the
+    switch on the browser's theme is explicit.
+  -->
+  <style>
+    rect { fill: #111 }
+    @media (prefers-color-scheme: dark) { rect { fill: #fafafa } }
+  </style>
+  <rect x="6"  y="20" width="4" height="6"  rx="1"/>
+  <rect x="14" y="14" width="4" height="12" rx="1"/>
+  <rect x="22" y="6"  width="4" height="20" rx="1"/>
+</svg>

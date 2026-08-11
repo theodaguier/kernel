@@ -1,0 +1,268 @@
+name: release
+
+# This workflow ships nothing. Production is deployed from every push to `main`,
+# so a tag arrives after the fact: it names a build that is already live. There
+# is nothing here to build, test or deploy — running the suite at tag time would
+# test a tree nobody is going to change, and a red run would block a note about
+# a product that is currently serving players.
+#
+# What it does is read a tag message and publish it. See `docs/releasing.md`.
+on:
+  push:
+    tags:
+      - "v[0-9]*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag to publish, for example v0.3.0
+        required: true
+      skip_deployment_check:
+        description: Publish even if production does not report a build containing this tag
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+      CONVEX_SITE_URL: ${{ vars.VITE_CONVEX_SITE_URL }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # The ancestry check, the previous-tag lookup and the compare range all
+          # read history. A shallow clone answers all three, wrongly, in silence.
+          fetch-depth: 0
+          fetch-tags: true
+
+      # `checkout` resolves the triggering ref to a commit, so what lands in the
+      # work tree is not guaranteed to be the tag OBJECT — and every check below
+      # reads that object. An annotated tag whose object was never fetched looks
+      # exactly like a lightweight one, which is the single failure that would
+      # let a commit message be published as a release note.
+      - name: fetch the tag object and main as the remote has them
+        run: |
+          set -euo pipefail
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          git fetch --force origin "main:refs/remotes/origin/main"
+
+      - name: read and check the tag message
+        id: note
+        run: |
+          set -euo pipefail
+          ref="refs/tags/$TAG"
+
+          # A lightweight tag IS the commit, so `%(contents)` would return the
+          # commit message: a release note that reads perfectly well and
+          # describes one commit out of however many.
+          if [ "$(git for-each-ref --format='%(objecttype)' "$ref")" != "tag" ]; then
+            echo "::error::$TAG is a lightweight tag. A release is annotated: delete it, then git tag -a $TAG and push again."
+            exit 1
+          fi
+
+          contents="$(git for-each-ref --format='%(contents)' "$ref")"
+          subject="$(git for-each-ref --format='%(contents:subject)' "$ref")"
+          signature="$(git for-each-ref --format='%(contents:signature)' "$ref")"
+
+          # `%(contents)` is subject, body and signature. Whether
+          # `%(contents:body)` excludes the signature is documented nowhere, so
+          # it is not relied on: subtract the exact suffix git itself reports,
+          # which is right whether or not the tag is signed.
+          message="${contents%"$signature"}"
+          while [ -n "$message" ] && [ "${message: -1}" = $'\n' ]; do
+            message="${message%$'\n'}"
+          done
+
+          if [ -z "$subject" ]; then
+            echo "::error::$TAG has an empty message. A release that describes itself as nothing is not a release."
+            exit 1
+          fi
+
+          # `%(contents:subject)` is the first PARAGRAPH folded onto one line, so
+          # comparing it against the literal first line is what catches a subject
+          # that runs on instead of being followed by a blank line.
+          first_line="${message%%$'\n'*}"
+          if [ "$first_line" != "$subject" ]; then
+            echo "::error::the first paragraph of $TAG spans several lines. The shape is a subject line, a blank line, then the body."
+            exit 1
+          fi
+
+          rest="${message#"$subject"}"
+          case "$rest" in
+            "")
+              echo "::error::$TAG has a subject and no body. A release cannot ship undescribed: say what changed for a player."
+              exit 1 ;;
+            $'\n\n'*)
+              body="${rest#$'\n\n'}" ;;
+            *)
+              echo "::error::the subject of $TAG is not followed by a blank line."
+              exit 1 ;;
+          esac
+
+          if [ -z "$(printf '%s' "$body" | tr -d '[:space:]')" ]; then
+            echo "::error::the body of $TAG is blank. A release cannot ship undescribed."
+            exit 1
+          fi
+
+          # The writing rules, checked where they can still be fixed. CLAUDE.md
+          # bans the interpunct in commit messages, and a tag message is one.
+          case "$message" in
+            *·*)
+              echo "::error::$TAG uses an interpunct. Decide the layout instead: a comma inside a sentence, a list when it is a list."
+              exit 1 ;;
+          esac
+
+          # Deliberately narrow: the em dash and the arrow live in General
+          # Punctuation and must not be caught by this.
+          if printf '%s' "$message" | grep -qP '[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B00}-\x{2BFF}\x{FE0F}]'; then
+            echo "::error::$TAG contains an emoji. docs/ux.md: no emoji, nowhere."
+            exit 1
+          fi
+
+          case "$subject" in
+            *"$TAG"*)
+              echo "::error::the subject of $TAG names the version. GitHub prints the tag beside the title already; say what the release is instead."
+              exit 1 ;;
+          esac
+
+          if [ "${#subject}" -gt 100 ]; then
+            echo "::error::the subject of $TAG is ${#subject} characters. It is a title, and GitHub will cut it."
+            exit 1
+          elif [ "${#subject}" -gt 72 ]; then
+            echo "::warning::the subject of $TAG is ${#subject} characters. git log --decorate reads better under 72."
+          fi
+
+          printf '%s\n' "$body" > "$RUNNER_TEMP/body.md"
+
+          previous="$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$TAG^" 2>/dev/null || true)"
+          {
+            echo "subject<<TAG_EOF"
+            printf '%s\n' "$subject"
+            echo "TAG_EOF"
+            echo "previous=$previous"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: check that the tagged commit is live
+        if: ${{ inputs.skip_deployment_check != true }}
+        run: |
+          set -uo pipefail
+          tagged="$(git rev-parse "$TAG^{commit}")"
+
+          # The cheap half, and the one that catches the real mistake: tagging a
+          # branch. A commit that is not on main was never deployed by anything.
+          if ! git merge-base --is-ancestor "$tagged" origin/main; then
+            echo "::error::$TAG points at a commit that is not on main, so nothing deployed it. Merge first, tag second."
+            exit 1
+          fi
+
+          if [ -z "${CONVEX_SITE_URL:-}" ]; then
+            echo "::warning::no VITE_CONVEX_SITE_URL variable, so the only check made was that the commit is on main."
+            exit 0
+          fi
+
+          # A tag pushed in the same breath as its commit can outrun the deploy,
+          # so give it a few minutes before calling the tag a lie.
+          deployed=""
+          for attempt in $(seq 1 10); do
+            deployed="$(curl -fsS --max-time 10 "$CONVEX_SITE_URL/version" | jq -r '.version')" || deployed=""
+            case "$deployed" in
+              ""|unstamped|unversioned) ;;
+              *) break ;;
+            esac
+            echo "Production reports '${deployed:-nothing}', waiting ($attempt of 10)."
+            sleep 30
+          done
+
+          case "$deployed" in
+            ""|unstamped|unversioned)
+              # `unstamped` is a real state and not a failure — `convex/version.ts`
+              # says so. It is not evidence against the tag, so it does not block
+              # the release. A guard that contradicts the doctrine it guards is
+              # worse than no guard.
+              echo "::warning::production reports '${deployed:-no answer}' and cannot say which build it runs. Publishing $TAG on the ancestry check alone."
+              exit 0 ;;
+          esac
+
+          # `git describe` output is the tag itself or vX.Y.Z-N-g<sha>. `-dirty`
+          # cannot appear: stamp-version.ts refuses --prod on one.
+          deployed_sha="$(printf '%s' "$deployed" | sed -n 's/.*-g\([0-9a-f]\{7,\}\)$/\1/p')"
+          if [ -z "$deployed_sha" ]; then
+            deployed_sha="$(git rev-parse --verify --quiet "${deployed}^{commit}" || true)"
+          fi
+          if [ -z "$deployed_sha" ]; then
+            echo "::warning::production reports '$deployed', which names no commit this clone has. Publishing on the ancestry check alone."
+            exit 0
+          fi
+
+          # Not "is production exactly this tag" — for a continuously deployed
+          # product it never is for long, and it is already past it. The honest
+          # question is whether what is running contains what the tag names.
+          if ! git merge-base --is-ancestor "$tagged" "$deployed_sha"; then
+            echo "::error::production runs $deployed, which does not contain $TAG. The tag names a build that never shipped. Re-run once the deploy is through."
+            exit 1
+          fi
+          echo "Production reports $deployed, which contains $TAG."
+
+      - name: publish
+        env:
+          SUBJECT: ${{ steps.note.outputs.subject }}
+          PREVIOUS: ${{ steps.note.outputs.previous }}
+        run: |
+          set -euo pipefail
+          notes="$RUNNER_TEMP/notes.md"
+          cp "$RUNNER_TEMP/body.md" "$notes"
+
+          # The one thing added to the message, and added rather than written
+          # because a hand-typed compare link is a hand-typed mistake. It keeps
+          # the exhaustive list one click away, which is what lets the note above
+          # stay prose instead of becoming an inventory.
+          if [ -n "$PREVIOUS" ]; then
+            printf '\n---\n\nEverything between %s and %s: %s/compare/%s...%s\n' \
+              "$PREVIOUS" "$TAG" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$PREVIOUS" "$TAG" >> "$notes"
+          fi
+
+          # 0.x is not a prerelease. Every tag here names a build that is live,
+          # so flagging them all would say something false about the deployment
+          # and leave the repository permanently without a latest release. The
+          # flag keeps the meaning it actually has: a tag that is not the thing
+          # to run, which is spelled v0.4.0-rc.1.
+          prerelease=()
+          case "${TAG#v}" in
+            *-*) prerelease=(--prerelease) ;;
+          esac
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "$SUBJECT" --notes-file "$notes" "${prerelease[@]}"
+            echo "Updated the existing release for $TAG."
+          else
+            gh release create "$TAG" --verify-tag --title "$SUBJECT" --notes-file "$notes" "${prerelease[@]}"
+          fi
+
+          # The mirror. Not a check and not a gate: the note and the commits it
+          # claims to describe, printed side by side once, at the only moment
+          # anybody is looking at both. A paragraph naming something nobody
+          # built shows up here or nowhere.
+          {
+            echo "## $TAG"
+            echo
+            echo "### The note"
+            echo
+            cat "$notes"
+            echo
+            echo "### The commits it covers"
+            echo
+            if [ -n "$PREVIOUS" ]; then
+              git log --format='- %s' "$PREVIOUS..$TAG"
+            else
+              git log --format='- %s' "$TAG"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

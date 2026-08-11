@@ -1,0 +1,498 @@
+/**
+ * The visual direction.
+ *
+ * **This file is the app's, not the kernel's.** What arrives with a fresh clone
+ * is a working neutral direction and, more importantly, the structure that makes
+ * a direction arguable: four blocks in a fixed order, a vocabulary that names
+ * roles rather than colours, and the reason written beside every value that had
+ * one. `/kernel-direction` rewrites the values; the shape below is what it
+ * writes into.
+ *
+ * The starting direction replaces shadcn's default `zinc` tokens — whose
+ * neutrals carry non-zero chroma around hue 285 and therefore lean blue — with a
+ * strictly achromatic scale. Keep that or replace it, but replace it on purpose.
+ *
+ * The vocabulary is finer than shadcn's: `surface`, `control`, `track` and
+ * `disabled` have no upstream equivalent. It is the source of truth. The names
+ * shadcn components expect are declared afterwards, as aliases, so a component
+ * the CLI adds next month lands on roles this direction actually defines.
+ *
+ * Dark lives on `:root` and light on an attribute, because the direction is dark
+ * first: that order avoids a white flash before hydration for the largest number
+ * of readers. Swapping which one is the default means swapping the two blocks,
+ * not adding a third.
+ */
+
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+/**
+ * The typeface, and the slot it goes in.
+ *
+ * **No font file ships with the kernel.** A licensed face cannot be
+ * redistributed, and a boilerplate that carried one would hand every app built
+ * on it a licence it does not hold. What arrives is the system stack in
+ * `--font-sans` below, which is a real answer rather than a placeholder: it
+ * renders correctly everywhere and it costs nothing to load.
+ *
+ * To use a licensed face: drop the files in `public/fonts/`, declare them here,
+ * put the family first in `--font-sans`, and add `public/fonts` to `.gitignore`
+ * unless the licence lets you commit them. Check that last part rather than
+ * assuming it — a comment claiming a directory is ignored, in a repository where
+ * it is not, is how a licence gets breached quietly.
+ *
+ *   @font-face {
+ *     font-family: 'Your Face';
+ *     font-style: normal;
+ *     font-weight: 400;
+ *     font-display: swap;
+ *     src: url('/fonts/your-face-400.woff2') format('woff2');
+ *   }
+ *
+ * **Two weights, and there is no third.** 400 and 500. Bold at 700 was the
+ * heading weight in the product this kernel came from until it was looked at: at
+ * 30 px with tight tracking it reads as shouting rather than as hierarchy. A
+ * heading is told apart by its size and its tracking, and 500 carries the
+ * difference. So the 700 file is not loaded at all — a face nobody applies is a
+ * download nobody needs, and leaving it declared invites `font-bold` back.
+ */
+
+/**
+ * `dark:` stays functional — it applies as soon as we are not in light — so that
+ * a component added later by the CLI does not break in silence. `light:` exists
+ * for the rare places where the direction treats light separately.
+ */
+@custom-variant dark (&:where(:root:not([data-theme='light']) *));
+@custom-variant light (&:where(:root[data-theme='light'] *));
+
+:root {
+  color-scheme: dark;
+
+  /* ── Surfaces ─────────────────────────────────────────────────────────────
+     The card moves away from the canvas toward the edge of the range. In dark it
+     steps up, in light it will step down — same classes, two legible themes. */
+  --background: oklch(0.16 0 0); /* the canvas */
+  --surface: oklch(0.22 0 0); /* the card */
+  --surface-raised: oklch(0.26 0 0); /* field, nested inset */
+  --control: oklch(0.32 0 0); /* secondary pill */
+  --control-hover: oklch(0.4 0 0);
+
+  /* Progress that CARRIES information — how much is left, how much is spent.
+     A progress track is not a decorative surface: it is read, so it cannot make
+     do with a decorative surface's contrast. Hence a token of its own, sharper
+     on both sides. Delete the pair if this product measures nothing. */
+  --track: oklch(0.34 0 0);
+  --track-spent: oklch(1 0 0 / 0.4);
+  --separator: oklch(1 0 0 / 8%);
+
+  /* ── Text ─────────────────────────────────────────────────────────────────
+     0.797 rather than 0.72: measured in APCA, the old grey fell to Lc 51 on
+     `surface`, below the minimum of 60 for short text. WCAG 2 scored it 6.91 and
+     called it good — it systematically overestimates contrast on dark
+     backgrounds, which is precisely this theme's trap. */
+  --foreground: oklch(0.98 0 0);
+  --muted-foreground: oklch(0.797 0 0);
+
+  /* ── Dominant action ──────────────────────────────────────────────────────
+     One per screen. */
+  --primary: oklch(0.98 0 0);
+  --primary-fg: oklch(0.16 0 0);
+  --primary-hover: oklch(0.9 0 0);
+
+  /* Disabled — a role of its own, not a loan from `surface-raised` and the muted
+     grey. Two roles sharing a value remain two roles: the day one moves, the
+     other must not follow by accident. */
+  --disabled: oklch(0.26 0 0);
+  --disabled-fg: oklch(0.72 0 0);
+
+  /* ── Palette ──────────────────────────────────────────────────────────────
+     ONE step per hue, the vivid one. There used to be two, and the catalog board
+     showed it was a distinction for nothing: measured in APCA on `surface`, amber
+     moved from -64.1 to -63.2 between its two steps and green from -64.1 to
+     -68.4. Less than a point apart for one, and for the other a supposed "mark
+     step" that read BETTER than the text step. Two values you cannot tell apart
+     side by side are not two steps, they are two chances to get it wrong.
+
+     What dropping it costs, and it has to be written down: the second step
+     existed because red, blue and violet cannot be both vivid and legible as
+     small text on a dark background. Vivid, they fall to -39.7, -41.3 and -26.2,
+     all below the threshold of 60.
+
+     Hence the rule replacing the vanished step, which is simpler to hold: THE
+     PALETTE FILLS, IT DOES NOT WRITE. An icon, a bar, a ring, a background —
+     never a label. Meaning travels through the word, colour only doubles it. The
+     one exception is `--danger`, argued below and unchanged.
+
+     Values differ per theme without that being a mechanical conversion: on a dark
+     background the punchy hue is the most chromatic, on white it is the darkest.
+     No component uses these tokens directly, they feed the roles below. A hue
+     without a role is a reserve, not a decoration. */
+  --red: oklch(0.66 0.207 25);
+  --amber: oklch(0.79 0.151 75);
+  --green: oklch(0.79 0.19 152);
+  --blue: oklch(0.65 0.17 250);
+  --violet: oklch(0.57 0.268 305);
+
+  /* ── Roles ────────────────────────────────────────────────────────────────
+     One hue, one meaning. `blue` and `violet` are defined but hold NO role: they
+     exist so that the day a feature asks for one, nobody invents a blue outside
+     the system. There is no `--warning` either, and its absence is a decision to
+     re-take rather than inherit: a product with no warning state should not have
+     a warning colour sitting in its palette waiting to be applied. */
+  --success: var(--green);
+
+  /* The one exception to "the palette fills, it does not write". Destructive red
+     is a label, and it sits at APCA -39.7 on `surface`, below the threshold of
+     60. That is accepted, and measured against a reference: iOS's destructive red
+     in dark theme gives -40.2 under the same conditions. Above that level, sRGB
+     no longer renders a red but a pink.
+
+     What makes the exception acceptable is not the measurement, it is that
+     meaning never rests on colour alone — a destructive row carries its icon and
+     its verb, and either one alone would say it.
+
+     The three roles are declared once and not twice: since the steps were merged,
+     `--red` already points at the right value in each theme. The light block has
+     nothing left to correct. */
+  --danger: var(--red);
+
+  /* Focus sits 2 px away from the control: on the white pill the ring therefore
+     lands on the canvas, where foreground cuts through in both themes. */
+  --ring: var(--foreground);
+  --img-outline: oklch(1 0 0 / 0.1);
+
+  /* Without this, text selection stays the browser blue — the one saturated
+     colour in the whole interface, and nobody chose it. */
+  --selection: oklch(1 0 0 / 0.2);
+  --switch-knob: oklch(0.98 0 0);
+
+  /* The only shadow in the system, and it serves floating layers alone.
+     The direction separates through lightness and never through a line — but a
+     panel floating above a card has no lightness left to use: it sits on
+     `surface` and the card IS `surface`. Depth is then the only thing remaining,
+     and a shadow is not a line.
+     A dialog and a side panel could do without it, their black scrim does the
+     job; they carry it anyway, so that a floating layer always behaves the
+     same. */
+  --overlay-shadow: 0 16px 40px -12px oklch(0 0 0 / 0.72);
+
+  /* ── Le verre ────────────────────────────────────────────────────────────
+     A translucent surface, and the only place a blur is allowed.
+
+     The direction separates through lightness, and that works because what sits
+     underneath holds still. It stops working the moment content MOVES under a
+     layer: on the flow board the whole plane pans beneath the toolbar, so the
+     lightness behind it changes from one second to the next and no fixed value
+     can stay legible against it. Blur answers exactly that, and nothing else —
+     it makes the background a smooth average instead of a moving pattern.
+
+     Which is why the rule is narrow: a layer gets glass when content moves under
+     it, and never merely to look expensive. A single-column product whose column
+     scrolls with the page has no such layer, and then this serves the
+     scaffolding alone. That is a reason to keep it small, not to leave it
+     undefined: a token nobody argued for is one everybody applies.
+
+     Mixed rather than written out, so both themes follow their own surface
+     without a second set of values to keep in step. */
+  --glass: color-mix(in oklab, var(--surface) 72%, transparent);
+  --glass-control: color-mix(in oklab, var(--control) 72%, transparent);
+
+  /* One scale only, derived. Two components of the same nature at two different
+     radii read as carelessness. */
+  --radius: 1.25rem; /* 20 — cards and panels */
+
+  /* ── Le pont vers shadcn ──────────────────────────────────────────────────
+     The names below do not belong to the direction: they are the ones upstream
+     components read. Each points at a real role, never the reverse. */
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  /* `surface` rather than `surface-raised`: a suggestion panel floats above the
+     canvas, not above a card. The canvas is what it must stand out against. The
+     hovered row steps up one notch through `accent`. */
+  --popover: var(--surface);
+  --popover-foreground: var(--foreground);
+  --primary-foreground: var(--primary-fg);
+  --secondary: var(--control);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--surface-raised);
+  --accent: var(--surface-raised);
+  --accent-foreground: var(--foreground);
+  --destructive: var(--danger);
+  --destructive-foreground: var(--primary-fg);
+
+  /* The direction never separates through a line. Tailwind sets
+     `border-width: 0` by default, so this token only shows where a component
+     declares a width — and a component the CLI adds tomorrow will declare one.
+     Setting it transparent neutralises it in advance. A real separator goes
+     through `--separator` and an inner shadow, never through a border. */
+  --border: transparent;
+  --input: transparent;
+
+  /* La sidebar n'existe que sur la planche de composants, jamais dans le
+     produit.
+
+     It is `surface` and not `background`: sitting on the same value as the
+     content area, it would stand out against nothing — and since the direction
+     allows no line, no boundary signal would remain. The hovered row therefore
+     steps up one further notch, onto `surface-raised`. Same scale as everywhere
+     else, applied to the scaffolding. */
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-fg);
+  --sidebar-accent: var(--surface-raised);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: transparent;
+  --sidebar-ring: var(--ring);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  /* In light the scale cannot go up: the card is already pure white. A secondary
+     surface therefore steps down — a field or a skeleton reads there as a recess,
+     not as relief. It is the exact inverse of dark, and it is what makes both
+     themes legible with the same classes. */
+  --background: oklch(0.95 0 0);
+  --surface: oklch(1 0 0);
+  --surface-raised: oklch(0.915 0 0);
+  --control: oklch(0.885 0 0);
+  --control-hover: oklch(0.835 0 0);
+  --track: oklch(0.84 0 0);
+  --track-spent: oklch(0 0 0 / 0.45);
+  --separator: oklch(0 0 0 / 12%);
+
+  --foreground: oklch(0.18 0 0);
+  /* 0.485 rather than 0.50: the tightest pair in light theme is the disabled
+     label on `surface-raised`, and it is the one that matters most — `Valider`
+     disabled is the RESTING state of the game screen's main action. WCAG exempts
+     inactive controls, but a label announcing what is about to happen has to be
+     readable. This notch lifts the theme's minimum from 4.81 to 4.98. */
+  --muted-foreground: oklch(0.485 0 0);
+
+  --primary: oklch(0.18 0 0);
+  --primary-fg: oklch(1 0 0);
+  --primary-hover: oklch(0.3 0 0);
+  --disabled: oklch(0.915 0 0);
+  --disabled-fg: oklch(0.485 0 0);
+
+  /* Light palette. The dark theme's trade-off does not exist here: on white, a
+     hue can be dark AND saturated at once, so all five stay legible at 65 APCA on
+     the canvas.
+
+     C'est pourquoi ce sont les valeurs FONCÉES qui sont reprises, et non les
+     claires. Sur fond sombre, la teinte qui frappe est la plus chromatique ;
+     on white it is the darkest. Carrying the same values mechanically from one
+     theme to the other would have given a washed-out light palette. */
+  --red: oklch(0.551 0.191 25);
+  --amber: oklch(0.542 0.098 75);
+  --green: oklch(0.525 0.119 152);
+  --blue: oklch(0.536 0.13 250);
+  --violet: oklch(0.562 0.25 305);
+
+  /* Pure black, never a tinted neutral: a tinted outline picks up the background
+     colour and reads as a smudge on the edge of the cover art. */
+  --img-outline: oklch(0 0 0 / 0.1);
+  --selection: oklch(0 0 0 / 0.14);
+  --switch-knob: oklch(1 0 0);
+
+  /* Far more discreet in light. On white, a shadow at the dark theme's opacity
+     would read as a smudge. */
+  --overlay-shadow: 0 16px 40px -12px oklch(0 0 0 / 0.18);
+}
+
+@theme inline {
+  /* A complete stack, and it is what renders until a licensed face is declared
+     at the top of this file. Left as it is, this is not a fallback — it is the
+     direction, and a perfectly defensible one. Put the licensed family first
+     and the rest stays as the safety net it was written to be: the page must
+     stay legible rather than drop to a default serif. */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* The direction's tokens, exposed as Tailwind colours. Without this every use
+     would be written `bg-[var(--surface-raised)]` — a token worked around rather
+     than used. */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-control: var(--control);
+  --color-control-hover: var(--control-hover);
+  --color-track: var(--track);
+  --color-track-spent: var(--track-spent);
+  --color-separator: var(--separator);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-primary-hover: var(--primary-hover);
+  --color-disabled: var(--disabled);
+  --color-disabled-fg: var(--disabled-fg);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-img-outline: var(--img-outline);
+  --color-ring: var(--ring);
+
+  /* La palette brute, pour la planche de composants qui doit pouvoir la montrer.
+     The product goes through the roles. */
+  --color-red: var(--red);
+  --color-amber: var(--amber);
+  --color-green: var(--green);
+  --color-blue: var(--blue);
+  --color-violet: var(--violet);
+
+  /* Les alias shadcn. */
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* shadcn derives this scale at ∓4/2/0/+4 px around `--radius`. With a base
+     radius of 20, every `rounded-md` in upstream components would land at 18 and
+     the whole interface would go soft. The direction has only three steps, and
+     `xl` deliberately falls back onto `lg`: there is no fourth notch to
+     invent. */
+  --radius-sm: calc(var(--radius) - 12px); /* 8  — skeletons */
+  --radius-md: calc(var(--radius) - 6px); /* 14 — fields, insets, thumbnails */
+  --radius-lg: var(--radius); /* 20 — cards and panels */
+  --radius-xl: var(--radius);
+
+  /* 3 px and not 999: at 9 × 8 px the first tier turned into an ellipse. A
+     segment radius makes it read as a graduation — and separates the bar from the
+     pills, which are controls, whereas it is a scale.
+     The value also serves the account's breakdown bars, so it is a token rather
+     than a repeated literal. */
+  --radius-tick: 3px;
+
+  /* The three layout constants, argued in `docs/layout.md`.
+
+     The column: one column, and no breakpoint. Since the preflight sets
+     `box-sizing: border-box`, those 448 px include both gutters — the content is
+     therefore 400 px at most, and that is the number governing readability.
+
+     The gutter: the same on all four edges, and the same at 320 px as at 2560. A
+     gutter that varies with width needs a breakpoint, and the first breakpoint
+     calls for a second.
+
+     The control height: IT is what sits on the grid, not the padding that would
+     produce it. A button and a field placed side by side must be the same
+     height, and vertical padding computed from the text never guarantees that
+     across two font sizes in a row. */
+  --container-column: 28rem; /* 448 — 400 of which is content */
+  --spacing-gutter: 1.5rem; /* 24 */
+  --spacing-control: 3rem; /* 48 — button and field alike */
+
+  /* Two columns, and exactly two.
+   *
+   * 896 = 448 × 2 : the second layout does not widen the column, it sets a
+   * second one beside it. Every measurement of the first one survives — 400 px
+   * of content, a 24 px gutter, the same 4 px grid — which is what makes one
+   * set of components serve both.
+   *
+   * Only the screens that have TWO things to show take it, and they say so with
+   * a `wide` prop rather than with a class, so the decision stays somewhere
+   * `docs/layout.md` can see it. Screens where the reader is aiming at one
+   * control should not: a 900 px field is harder to aim at than a 400 px one.
+   *
+   * Reached through a CONTAINER query and never a media query, which is what
+   * the value is called `container` for. Argued in `docs/layout.md`. */
+  --container-wide: 56rem; /* 896 — two columns of 448 */
+
+  /* Provides the `shadow-overlay` utility, the only shadow allowed. */
+  --shadow-overlay: var(--overlay-shadow);
+
+  /* Le verre : `bg-glass` / `bg-glass-control` avec `backdrop-blur-overlay`.
+
+     One radius of blur, not a scale. Two strengths would immediately raise the
+     question of which one a given layer takes, and the answer would be taste.
+     16 px is where the plane's dot grid stops reading as dots and the text on
+     top stops competing with it. */
+  --color-glass: var(--glass);
+  --color-glass-control: var(--glass-control);
+  --blur-overlay: 16px;
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+}
+
+@layer base {
+  /*
+   * The most important rule in this file, and the one never to remove.
+   *
+   * Tailwind's preflight leaves `border-color: currentColor` on every element.
+   * Without this line, a component carrying a `border-*` class draws a line in
+   * the TEXT colour — off-white in a dark theme. That is exactly what happened:
+   * the line between the sidebar and the content, and the accordion separators,
+   * were borders in `currentColor`.
+   *
+   * With `--border` at `transparent`, this line is the net that neutralises in
+   * advance the borders of any component the CLI adds without review. It is what
+   * makes the net work, not the token value on its own.
+   */
+  * {
+    border-color: var(--border);
+  }
+
+  ::selection {
+    background: var(--selection);
+  }
+
+  /* Tailwind v4 sets buttons to `cursor: default`, to match the browser's own
+     behaviour. This is the block its migration guide gives for getting the v3
+     cursor back, applied once here rather than as a class on every component. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+    margin: 0;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Preflight sends `b` and `strong` to `bolder`, which lands on a weight no
+     file provides: the engine then synthesises one by smearing the 500, and the
+     smear is exactly the fat look the direction just removed. Emphasis stops at
+     the loaded weight. */
+  b,
+  strong {
+    font-weight: 500;
+  }
+
+  /* Focus for the whole interface: a crisp 2 px line, set 2 px away from the
+     control. Never shadcn's blurred glow, which dissolves on a white pill. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* Changing digits must not make the line breathe: countdown, durations, day
+     number, attempt index, breakdown. */
+  [data-numeric] {
+    font-variant-numeric: tabular-nums;
+  }
+}

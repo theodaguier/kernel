@@ -1,0 +1,69 @@
+name: ci
+
+# Called two ways, and the second is the point. `pull_request` gates a merge;
+# `workflow_call` lets `deploy.yml` depend on this through `needs:`, which is a
+# real barrier. The `workflow_run` alternative fires after the fact and cannot
+# stop anything, so a broken push would deploy and then be told it was broken.
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Fixed on purpose. `actions/checkout` is shallow and fetches no tags, so
+      # `git describe --always` would hand every commit a different bare SHA and
+      # every CI build would differ from the last for no reason anybody chose.
+      # What ships is versioned by `deploy.yml`, which does fetch the history.
+      APP_VERSION: ci
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.9
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+
+      - run: bun install --frozen-lockfile
+
+      # `biome ci` over `bun run check`: it never writes, and the GitHub reporter
+      # puts findings on the diff instead of at the bottom of a log.
+      - name: format and lint
+        run: bunx biome ci --reporter=github
+
+      # Two projects, neither of which subsumes the other: the root tsconfig
+      # compiles the app under DOM types, `convex/tsconfig.json` compiles the
+      # backend under node types and without `_generated`. `bun run typecheck`
+      # runs both, and is the same command a laptop runs.
+      - name: typecheck
+        run: bun run typecheck
+
+      - name: the pure rules hold
+        run: bun run test:rules
+
+      - name: the catalogue holds
+        run: bun run test:catalog
+
+      - name: build
+        run: bun run build
+
+      # After the build and not before it, because the build is what regenerates
+      # the file. A committed route tree that has drifted is not a broken
+      # deploy — it is worse: the typecheck above validated a file that will not
+      # exist by the time anything ships.
+      - name: the committed route tree is current
+        run: git diff --exit-code -- src/routeTree.gen.ts

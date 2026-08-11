@@ -1,0 +1,49 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "snippit",
+
+  // The Workers runtime version this app is written against. It is a date and
+  // not a range on purpose: Cloudflare ships behaviour changes behind it, so a
+  // build made today keeps the semantics of today until somebody moves this
+  // line deliberately. Moving it is a change to how the app runs and belongs in
+  // its own commit.
+  //
+  // It cannot run ahead of the bundled `workerd`, which is a real constraint
+  // and not a formality: set to a date that binary does not know and local
+  // preview refuses to start with "the newest date supported by this server
+  // binary is …". Raise this only together with `wrangler`.
+  "compatibility_date": "2026-08-08",
+
+  // Better Auth and the Convex client reach for Node built-ins that workerd
+  // does not expose by default. Without this flag the Worker fails at runtime
+  // rather than at build time, on the first request that touches auth.
+  "compatibility_flags": ["nodejs_compat"],
+
+  // Not a file in this repository. The Cloudflare Vite plugin resolves it to
+  // the fetch handler TanStack Start generates, which is the same
+  // `{ fetch(request) }` that `dist/server/server.js` exports.
+  "main": "@tanstack/react-start/server-entry",
+
+  // Declaring the domain here rather than clicking it in the dashboard is what
+  // makes `wrangler deploy` create and maintain the DNS record itself. There is
+  // no A record to write, no certificate to obtain and no reverse proxy in the
+  // path — which is most of what moving off a self-hosted target bought.
+  //
+  // `byfoundry.app` has to be a zone on the same Cloudflare account as the
+  // Worker, which it is.
+  "routes": [
+    {
+      "pattern": "snippit.byfoundry.app",
+      "custom_domain": true
+    }
+  ],
+
+  "observability": {
+    "enabled": true
+  },
+
+  // `VITE_*` are baked into the bundle at build time, so they are not here.
+  // What is here is only what a running Worker reads: nothing yet. Secrets go
+  // through `wrangler secret put` and never into this file, which is committed.
+  "vars": {}
+}

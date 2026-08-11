@@ -1,0 +1,542 @@
+import { Link } from "@tanstack/react-router";
+import type * as React from "react";
+
+import { Mono } from "#/components/design/demo.tsx";
+import { Shell } from "#/components/shell.tsx";
+import { VERSIONS } from "#/config/flow-board.tsx";
+import type { Rect } from "./canvas.tsx";
+import { type Cubic, interrupt, labelBox } from "./curve.ts";
+
+/**
+ * The flow board's engine: what a version means, where its frames land, and how
+ * a connector is drawn between two of them.
+ *
+ * **Nothing here knows what the product is.** The screens, their states and the
+ * transitions between them are declared in `src/config/flow-board.tsx`, which
+ * this module reads and never writes. The split is the same one the data model
+ * board makes between `model.ts` and `src/config/schema-board.ts`: the app
+ * decides what is on the plane, the kernel decides where it goes.
+ *
+ * Positions are derived and never written by hand. A coordinate written down is
+ * a coordinate nobody dares change, and the whole point of the page is to keep
+ * adding states as `docs/ux.md` names them.
+ */
+
+/**
+ * A version is a whole board — its columns and its connectors — not a variant of
+ * a screen. That is the unit a direction is judged in: a second take on the home
+ * screen changes what the game screen has to look like, and comparing them one
+ * frame at a time hides exactly that.
+ *
+ * `id` and `label` are separate because they answer to different people. The id
+ * is the machine's: it goes in `?m=`, it is what a link you sent last week still
+ * points at, and renaming one silently breaks that link. The label is yours — it
+ * is what the selector prints and the only thing on a version worth rewriting
+ * once you know what the version turned out to be about. Rewrite it freely; it
+ * is read nowhere but the screen.
+ *
+ * So a version is named twice: the constant holding its columns fixes what it
+ * IS, `label` says what it is FOR.
+ */
+export type BoardVersion = {
+	/** Stable, and it appears in the URL. Nothing renames it after a link exists. */
+	id: string;
+	/** The name printed by the selector. Made to be rewritten. */
+	label: string;
+	columns: Column[];
+	flows: Flow[];
+};
+
+/**
+ * One frame: an id that URLs carry, a title above it, and whatever it renders.
+ *
+ * `id` is the machine's — it is the `?f=` value. It is validated against the
+ * union of every version, so framing one screen and switching version keeps the
+ * frame, which is what makes comparing a screen across takes one click.
+ */
+export type Screenshot = {
+	id: string;
+	title: string;
+	render: () => React.ReactNode;
+};
+
+/** A group of frames, laid out as one column and headed by its name. */
+export type Column = { group: string; screens: Screenshot[] };
+
+/**
+ * A transition, and only the ones `docs/userflow.md` describes.
+ *
+ * These are the only strokes on the page, which is deliberate rather than an
+ * oversight of the no-line rule: here the line IS the information, and nothing
+ * else on the board simulates a separation.
+ *
+ * An unknown id draws nothing rather than throwing — a board with one connector
+ * missing is still a board, and a board that refuses to render is not.
+ */
+export type Flow = { from: string; to: string; label: string };
+
+/**
+ * The two viewports, and there are exactly two because the product has exactly
+ * two cases.
+ *
+ * `docs/layout.md` makes it a decision: no breakpoint, one column, capped at
+ * 448 px. Below the cap the column is full width and its content is whatever the
+ * screen leaves; above it, the column stops growing and centres, and the extra
+ * space stays empty. 375 and 1440 are one on each side of that line — every
+ * other width renders as one of these two, so a third frame size would document
+ * nothing.
+ *
+ * The board is where the claim gets checked rather than believed: the emptiness
+ * around a 448 px column on a 1440 px screen is a design decision, and it is
+ * hard to judge a decision you have never seen at scale.
+ */
+export type ViewportName = "mobile" | "desktop";
+
+export const VIEWPORTS: Record<
+	ViewportName,
+	{ label: string; width: number; height: number }
+> = {
+	mobile: { label: "Mobile", width: 375, height: 812 },
+	desktop: { label: "Desktop", width: 1440, height: 900 },
+};
+
+const LABEL_HEIGHT = 30;
+/** A transition's label, and the air left around it where the line stops. */
+const LABEL_SIZE = 17;
+const LABEL_ROOM = 28;
+
+/** The one stroke on the plane, shared by both halves of every connector. */
+const STROKE = {
+	fill: "none",
+	stroke: "var(--muted-foreground)",
+	strokeWidth: 2,
+} as const;
+/** The gap has to hold a connector and its label, so it is wider than it looks. */
+const COLUMN_GAP = 200;
+const ROW_GAP = 72;
+/** Room above the first row for the group heading. */
+const HEADER_ROOM = 104;
+
+/**
+ * A screen at a fixed size, for a version file to wrap its views in.
+ *
+ * `fill` is the one thing the board asks of the product: `min-h-svh` measures
+ * against the browser viewport, which inside a frame would overflow by whatever
+ * the window happens to be. Everything else — the column width, the gutter, the
+ * gap, and the second column past the breakpoint — is the screen's own.
+ *
+ * That last part is what makes the two viewports worth looking at, and it only
+ * works because the second layout is a CONTAINER query. `Shell` measures the
+ * frame it sits in, not the window: the 375 px frame shows the narrow layout
+ * and the 1440 px frame the wide one, side by side in the same browser. A media
+ * query would give both frames the layout of whatever screen the board happened
+ * to be open on, and the board would show a product that does not exist.
+ */
+export function Screen({
+	gap,
+	wide = false,
+	bare = false,
+	children,
+}: {
+	gap: string;
+	wide?: boolean;
+	bare?: boolean;
+	children: React.ReactNode;
+}) {
+	return (
+		<Shell fill wide={wide} bare={bare} className={gap}>
+			{children}
+		</Shell>
+	);
+}
+
+/**
+ * Re-exported so the route reads one module rather than two.
+ *
+ * The route needs the registry to draw its selector, and the registry lives in
+ * the config. Passing it through here keeps the route's imports pointed at the
+ * engine, which is the thing whose interface the kernel controls.
+ */
+export { VERSIONS };
+
+export const DEFAULT_VERSION = VERSIONS[0].id;
+export const VERSION_IDS = new Set(VERSIONS.map((v) => v.id));
+
+export type PlacedFrame = Screenshot & {
+	group: string;
+	column: number;
+	row: number;
+	/** Top-left of the LABEL. The frame box itself starts `LABEL_HEIGHT` lower. */
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+};
+
+export type Layout = {
+	version: string;
+	viewport: ViewportName;
+	frames: PlacedFrame[];
+	headings: { group: string; column: number }[];
+	/** The version's own connectors, carried here so `Flows` needs nothing else. */
+	flows: Flow[];
+	bounds: Rect;
+};
+
+/**
+ * Groups run left to right; a group taller than this wraps into a second
+ * sub-column of its own.
+ *
+ * Without the wrap, one group of seven set the height of the entire board and
+ * "fit to screen" opened at 13 % — a shape you cannot read anything from. The
+ * cap keeps the board roughly as wide as a screen is, which is the only aspect
+ * ratio a full view is legible at.
+ */
+const ROWS_PER_COLUMN = 4;
+
+/**
+ * The placement, computed once per viewport rather than written down.
+ *
+ * Both layouts are built at module load, so switching between them hands back
+ * the SAME object every time. That matters more than it looks: the canvas
+ * reframes whenever its bounds change identity, and a layout rebuilt on each
+ * render would fight every pan the moment it landed.
+ */
+function build(version: BoardVersion, viewport: ViewportName): Layout {
+	const { width, height } = VIEWPORTS[viewport];
+	const columnStride = width + COLUMN_GAP;
+	const rowStride = height + LABEL_HEIGHT + ROW_GAP;
+
+	const frames: PlacedFrame[] = [];
+	const headings: { group: string; column: number }[] = [];
+	let cursor = 0;
+
+	for (const column of version.columns) {
+		headings.push({ group: column.group, column: cursor });
+		for (const [i, screen] of column.screens.entries()) {
+			const c = cursor + Math.floor(i / ROWS_PER_COLUMN);
+			const r = i % ROWS_PER_COLUMN;
+			frames.push({
+				...screen,
+				group: column.group,
+				column: c,
+				row: r,
+				x: c * columnStride,
+				y: r * rowStride,
+				width,
+				height,
+			});
+		}
+		cursor += Math.ceil(column.screens.length / ROWS_PER_COLUMN);
+	}
+
+	const columns = Math.max(...frames.map((f) => f.column)) + 1;
+	const rows = Math.max(...frames.map((f) => f.row)) + 1;
+
+	return {
+		version: version.id,
+		viewport,
+		frames,
+		headings,
+		flows: version.flows,
+		bounds: {
+			x: 0,
+			y: -HEADER_ROOM,
+			width: (columns - 1) * columnStride + width,
+			height: (rows - 1) * rowStride + LABEL_HEIGHT + height + HEADER_ROOM,
+		},
+	};
+}
+
+const LAYOUTS = new Map<string, Record<ViewportName, Layout>>(
+	VERSIONS.map((version) => [
+		version.id,
+		{ mobile: build(version, "mobile"), desktop: build(version, "desktop") },
+	]),
+);
+
+export function layoutFor(version: string, viewport: ViewportName): Layout {
+	const built = LAYOUTS.get(version) ?? LAYOUTS.get(DEFAULT_VERSION);
+	// The map is built from `VERSIONS`, which is non-empty by construction — the
+	// fallback cannot miss, and the assertion says so rather than inventing a
+	// second empty layout nobody would ever see.
+	return (built as Record<ViewportName, Layout>)[viewport];
+}
+
+/**
+ * Every frame id the board can hold, across versions and viewports.
+ *
+ * One set rather than one per version: `?f=` survives a version switch, so what
+ * it validates against has to be the union. A version that does not have the
+ * framed screen simply finds nothing and opens on the whole board.
+ */
+export const FRAME_IDS = new Set(
+	VERSIONS.flatMap((version) => version.columns).flatMap((column) =>
+		column.screens.map((screen) => screen.id),
+	),
+);
+
+/** The box a connector attaches to: the screen, never its label. */
+export function frameRect(f: PlacedFrame): Rect {
+	return {
+		x: f.x,
+		y: f.y + LABEL_HEIGHT,
+		width: f.width,
+		height: f.height,
+	};
+}
+
+export function Frames({ layout }: { layout: Layout }) {
+	const columnStride = VIEWPORTS[layout.viewport].width + COLUMN_GAP;
+
+	return (
+		<>
+			{layout.headings.map(({ group, column }) => (
+				<div
+					key={group}
+					className="absolute"
+					style={{ left: column * columnStride, top: -HEADER_ROOM }}
+				>
+					{/*
+					 * Set large in canvas units rather than in screen ones. Group headings
+					 * are what you read at the zoom where the whole board fits, and 10 px
+					 * of monospace at that scale is three pixels of nothing.
+					 */}
+					<Mono className="whitespace-nowrap text-[2.5rem] leading-none">
+						{group}
+					</Mono>
+				</div>
+			))}
+
+			{layout.frames.map((f) => (
+				<div
+					key={f.id}
+					className="absolute"
+					style={{ left: f.x, top: f.y, width: f.width }}
+				>
+					{/*
+					 * The title is how a frame gets framed, and until now nothing was.
+					 *
+					 * `?f=` was reachable only by typing it, which made "Export this
+					 * screen as SVG" — gated on a framed screen — unreachable in practice:
+					 * a menu entry that could not be arrived at. The screens themselves
+					 * are `inert` and must stay so, so the handle is the label above them.
+					 *
+					 * `stopPropagation` on pointer down keeps the canvas drag handler off
+					 * it; without that, the click that frames a screen also pans the plane
+					 * a few pixels under the cursor.
+					 */}
+					<Link
+						to="/prototype"
+						search={(old) => ({ ...old, f: f.id })}
+						onPointerDown={(e) => e.stopPropagation()}
+						className="inline-block rounded-sm transition-colors hover:text-foreground"
+					>
+						<Mono>{f.title}</Mono>
+					</Link>
+					{/*
+					 * No outline. The screen is lifted off the plane with the system's
+					 * single shadow — a frame floating above the work surface is exactly
+					 * what that token exists for — and the dot grid stops at its edge,
+					 * which is boundary enough.
+					 *
+					 * `inert` rather than `pointer-events-none`: it also takes the screen
+					 * out of the tab order, so twenty-three copies of the same link do not
+					 * turn the board into a keyboard trap, and no `Link` can navigate away
+					 * from the page.
+					 */}
+					{/* `data-frame` names the box for anything reading the board from the
+					    outside — an export script, a screenshot run. The id is already the
+					    registry's, so the two cannot drift. */}
+					<div
+						inert
+						data-frame={f.id}
+						className="mt-2 overflow-hidden rounded-lg bg-background shadow-overlay"
+						style={{ height: f.height }}
+					>
+						{f.render()}
+					</div>
+				</div>
+			))}
+		</>
+	);
+}
+
+/**
+ * The connectors.
+ *
+ * They are the only strokes on the page, and that is deliberate rather than an
+ * oversight of the no-line rule: here the line IS the information. Nothing else
+ * on the board simulates a separation.
+ */
+export function Flows({ layout }: { layout: Layout }) {
+	const byId = new Map(layout.frames.map((f) => [f.id, f]));
+
+	/*
+	 * The geometry, resolved once for both passes below.
+	 *
+	 * The line stops on either side of its label rather than running under it, and
+	 * the same box is painted behind the word for whatever else crosses it. What
+	 * that replaces was a halo — the label stroked in the plane's colour — which up
+	 * close was a lumpy blob around the word, the shape of the letters plus a join
+	 * at every corner of every glyph.
+	 */
+	const drawn = layout.flows.flatMap((flow) => {
+		const from = byId.get(flow.from);
+		const to = byId.get(flow.to);
+		if (!from || !to) return [];
+		const { cubic, t } = connector(frameRect(from), frameRect(to));
+		const box = labelBox(flow.label, LABEL_SIZE, LABEL_ROOM);
+		return [
+			{
+				key: `${flow.from}-${flow.to}`,
+				label: flow.label,
+				box,
+				...interrupt(cubic, t, box.width),
+			},
+		];
+	});
+
+	return (
+		<svg
+			aria-hidden
+			className="pointer-events-none absolute top-0 left-0 overflow-visible"
+			width={layout.bounds.width}
+			height={layout.bounds.height}
+		>
+			<title>Transitions between screens</title>
+			<defs>
+				<marker
+					id="flow-arrow"
+					viewBox="0 0 10 10"
+					refX="9"
+					refY="5"
+					markerWidth="5"
+					markerHeight="5"
+					orient="auto-start-reverse"
+				>
+					<path d="M0,0 L10,5 L0,10 z" fill="var(--muted-foreground)" />
+				</marker>
+			</defs>
+
+			{/*
+			 * Every line, then every label, and the order is the whole reason this is
+			 * two passes instead of one group per connector.
+			 *
+			 * A label's box only covers what was painted before it. Grouped per
+			 * connector, the box protected the word from the lines drawn earlier in
+			 * the list and from nothing else — a transition declared further down went
+			 * straight through "snippet loaded". SVG has no z-index, so painting order
+			 * is the only lever, and the answer is to finish the strokes before
+			 * starting the words.
+			 */}
+			<g opacity={0.75}>
+				{drawn.map(({ key, before, after }) => (
+					<g key={key}>
+						{before ? <path d={before} {...STROKE} /> : null}
+						{/* The arrow rides the second piece, so a connector short enough for
+						    its label to eat the first still arrives somewhere. */}
+						{after ? (
+							<path d={after} {...STROKE} markerEnd="url(#flow-arrow)" />
+						) : null}
+					</g>
+				))}
+			</g>
+
+			{/* No group opacity on this half, and that is not a detail: it applied to
+			    the box as much as to the word, so a line under a 75 % box came through
+			    at a quarter strength and the label still had a stroke drawn across it.
+			    The lines are faded, the labels are not — which is also the right way
+			    round, since a label is read and a line is followed. */}
+			<g>
+				{drawn.map(({ key, label, at, box }) => (
+					<g key={key}>
+						<rect
+							x={at.x - box.width / 2}
+							y={at.y - box.height / 2}
+							width={box.width}
+							height={box.height}
+							fill="var(--canvas-plane)"
+						/>
+						<text
+							x={at.x}
+							y={at.y}
+							textAnchor="middle"
+							dominantBaseline="middle"
+							fontSize={LABEL_SIZE}
+							fontFamily="var(--font-mono)"
+							fill="var(--muted-foreground)"
+						>
+							{label}
+						</text>
+					</g>
+				))}
+			</g>
+		</svg>
+	);
+}
+
+/**
+ * A cubic between two boxes, routed by where they sit relative to each other.
+ *
+ * Three cases and no more: forward to a column on the right, straight down
+ * inside a column, and the loop back up — which is the game's six-attempt cycle
+ * and therefore has to be drawable, not avoided.
+ */
+function connector(a: Rect, b: Rect): { cubic: Cubic; t: number } {
+	const am = { x: a.x + a.width / 2, y: a.y + a.height / 2 };
+	const bm = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+
+	let p0: { x: number; y: number };
+	let p1: { x: number; y: number };
+	let p2: { x: number; y: number };
+	let p3: { x: number; y: number };
+
+	const sameColumn = Math.abs(am.x - bm.x) < 1;
+
+	if (!sameColumn && bm.x > am.x) {
+		// Forward: out of the right edge, into the left one.
+		p0 = { x: a.x + a.width, y: am.y };
+		p3 = { x: b.x, y: bm.y };
+		const reach = Math.max(90, (p3.x - p0.x) / 2);
+		p1 = { x: p0.x + reach, y: p0.y };
+		p2 = { x: p3.x - reach, y: p3.y };
+	} else if (!sameColumn) {
+		// Backward, the same thing mirrored. Entering a frame through the edge
+		// nearest the one you came from is what makes the direction readable.
+		p0 = { x: a.x, y: am.y };
+		p3 = { x: b.x + b.width, y: bm.y };
+		const reach = Math.max(90, (p0.x - p3.x) / 2);
+		p1 = { x: p0.x - reach, y: p0.y };
+		p2 = { x: p3.x + reach, y: p3.y };
+	} else if (bm.y > am.y) {
+		// Straight down, inside a column.
+		p0 = { x: am.x, y: a.y + a.height };
+		p3 = { x: bm.x, y: b.y };
+		const reach = Math.max(48, (p3.y - p0.y) / 2);
+		p1 = { x: p0.x, y: p0.y + reach };
+		p2 = { x: p3.x, y: p3.y - reach };
+	} else {
+		// Back up the same column — the six-attempt loop, and the one route that has
+		// to swing clear of the frames stacked between the two ends.
+		p0 = { x: a.x, y: am.y };
+		p3 = { x: b.x, y: bm.y };
+		const reach = 180;
+		p1 = { x: p0.x - reach, y: p0.y };
+		p2 = { x: p3.x - reach, y: p3.y };
+	}
+
+	/*
+	 * Where the label sits, and it is not simply the middle of the curve.
+	 *
+	 * A sideways connector is labelled near where it LEAVES its screen, in the
+	 * first gutter it crosses. That reads the way a board is read — you look at a
+	 * frame and want to know what goes out of it — and it also settles a
+	 * collision: at the middle, a connector spanning two columns lands on the
+	 * column in between, straight on top of a vertical connector's own label.
+	 * "Sign in" printed through "snippet loaded" that way.
+	 *
+	 * A vertical connector keeps the middle: its gap holds nothing else.
+	 */
+	return { cubic: [p0, p1, p2, p3], t: sameColumn ? 0.5 : 0.25 };
+}

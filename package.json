@@ -1,0 +1,81 @@
+{
+  "name": "kernel",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.3.9",
+  "engines": {
+    "bun": ">=1.3.9"
+  },
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "trustedDependencies": [
+    "esbuild",
+    "lightningcss",
+    "workerd"
+  ],
+  "scripts": {
+    "dev": "vite dev --port 3000",
+    "generate-routes": "tsr generate",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p convex/tsconfig.json",
+    "version:print": "tsx scripts/version.ts",
+    "stamp-version": "tsx scripts/stamp-version.ts",
+    "deploy": "bunx convex deploy && tsx scripts/stamp-version.ts --prod && bun run build && bunx wrangler deploy",
+    "format": "biome format",
+    "lint": "biome lint",
+    "check": "biome check",
+    "cf-typegen": "wrangler types",
+    "kernel:status": "tsx scripts/kernel-sync.ts --status",
+    "kernel:sync": "tsx scripts/kernel-sync.ts"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.7.0",
+    "@convex-dev/better-auth": "^0.12.5",
+    "@convex-dev/react-query": "0.1.0",
+    "@phosphor-icons/react": "^2.1.10",
+    "@tailwindcss/vite": "^4.1.18",
+    "@tanstack/react-devtools": "latest",
+    "@tanstack/react-query": "latest",
+    "@tanstack/react-query-devtools": "latest",
+    "@tanstack/react-router": "latest",
+    "@tanstack/react-router-devtools": "latest",
+    "@tanstack/react-router-ssr-query": "latest",
+    "@tanstack/react-start": "latest",
+    "better-auth": "1.6.15",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "cmdk": "^1.1.1",
+    "convex": "^1.32.0",
+    "dom-to-svg": "^0.12.2",
+    "embla-carousel-react": "^8.6.0",
+    "input-otp": "^1.4.2",
+    "radix-ui": "^1.6.7",
+    "react": "^19.2.0",
+    "react-day-picker": "^10.0.1",
+    "react-dom": "^19.2.0",
+    "react-hook-form": "^7.84.0",
+    "react-resizable-panels": "^4",
+    "recharts": "3.8.0",
+    "sonner": "^2.0.7",
+    "tailwind-merge": "^3.0.2",
+    "tailwindcss": "^4.1.18",
+    "tw-animate-css": "^1.3.6",
+    "vaul": "^1.1.2"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.4.5",
+    "@cloudflare/vite-plugin": "^1.51.1",
+    "@tanstack/devtools-vite": "latest",
+    "@tanstack/router-cli": "^1.132.0",
+    "@types/node": "^22.10.2",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.0.1",
+    "tsx": "^4.23.8",
+    "typescript": "^6.0.2",
+    "vite": "^8.0.0",
+    "wrangler": "^4.120.0"
+  }
+}

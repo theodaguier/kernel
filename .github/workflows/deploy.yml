@@ -1,0 +1,176 @@
+name: deploy
+
+# Production is whatever is on `main`. A tag ships nothing — see
+# `.github/workflows/release.yml` and `docs/releasing.md`.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: ci
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
+    # Never cancelled. A run interrupted between `convex deploy` and the stamp
+    # leaves production serving code it cannot name.
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # Both, and neither is optional. Without the history `git describe`
+          # has nothing to count from; without the tags it has nothing to name.
+          # This is also the whole reason the version needs no injection: the
+          # bundle is built here, where the history is.
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.9
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+
+      - run: bun install --frozen-lockfile
+
+      # Resolved BEFORE the deploy, and this ordering is a fix rather than a
+      # preference. `convex deploy` regenerates `convex/_generated`, and if a
+      # single byte moves the tree is dirty — at which point
+      # `stamp-version.ts --prod` refuses, correctly, but it refuses AFTER the
+      # backend has shipped and BEFORE it has been stamped. Reading the version
+      # from the clean tree and handing it back through `APP_VERSION` makes
+      # `-dirty` structurally unreachable in the step that would reject it.
+      - name: resolve the version from a clean tree
+        id: version
+        run: |
+          set -euo pipefail
+          version="$(bun run --silent version:print)"
+          case "$version" in
+            *-dirty)
+              echo "::error::the checkout is already dirty at $version"
+              exit 1 ;;
+            unversioned)
+              echo "::error::no tags reachable, so no version. Is fetch-tags set?"
+              exit 1 ;;
+            v[0-9]*)
+              ;;
+            *)
+              # A bare SHA, which is what `git describe --always` returns when it
+              # finds no tag. It is not `unversioned`, so the check above waves
+              # it through, and production ends up serving a build whose version
+              # names no release — which is exactly what happened the first time
+              # CI deployed, because v0.1.0 had never been pushed to the remote.
+              echo "::error::resolved '$version', which is a bare commit and not a version. No tag matching v[0-9]* is reachable: push one with 'git push origin <tag>'."
+              exit 1 ;;
+          esac
+          {
+            echo "version=$version"
+            echo "commit=$(git rev-parse --short=8 HEAD)"
+          } >> "$GITHUB_OUTPUT"
+          echo "Deploying $version"
+
+      # Checked here so that a missing secret says so, once, in the words of
+      # this repository. Without it the first thing to fail is `convex deploy`,
+      # which finds neither a deploy key nor a CONVEX_DEPLOYMENT and reports
+      # "No CONVEX_DEPLOYMENT set, run npx convex dev to configure a Convex
+      # project" — an accurate sentence that sends whoever reads it to configure
+      # a local development deployment, which is not the problem and not the fix.
+      - name: the deployment credentials exist
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -uo pipefail
+          missing=""
+          [ -n "${CONVEX_DEPLOY_KEY:-}" ]    || missing="$missing CONVEX_DEPLOY_KEY"
+          [ -n "${CLOUDFLARE_API_TOKEN:-}" ] || missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]|| missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          if [ -n "$missing" ]; then
+            echo "::error::missing repository secrets:$missing. docs/deploying.md says where each one comes from. Set them with 'gh secret set <NAME>', which prompts rather than taking the value on the command line."
+            exit 1
+          fi
+          echo "All three deployment secrets are present."
+
+      # Convex first. Its own schema validation is the cheapest rejection in the
+      # pipeline, so a bad change never reaches the bundle step. And for the
+      # minute the two halves disagree, this puts the skew on the safe side: an
+      # old client against a new backend, never the reverse.
+      - name: deploy the backend
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: bunx convex deploy
+
+      - name: the committed Convex codegen is current
+        run: |
+          git diff --exit-code -- convex/_generated || {
+            echo "::error::convex/_generated drifted. Commit the regenerated files."
+            exit 1
+          }
+
+      # After, and never before. `convex/version.ts` argues it: stamping first
+      # opens a window where the deployment claims a version whose code is not
+      # live, and a stale answer beats a false one.
+      - name: stamp the deployment
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+          APP_VERSION: ${{ steps.version.outputs.version }}
+        run: bunx tsx scripts/stamp-version.ts --prod
+
+      # The two VITE_* are read by Vite here and baked into both bundles. They
+      # are not secret and they are not set on the Worker: a running Worker
+      # reads no environment for them at all.
+      - name: build the bundle
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+          APP_COMMIT: ${{ steps.version.outputs.commit }}
+          VITE_CONVEX_URL: ${{ vars.VITE_CONVEX_URL }}
+          VITE_CONVEX_SITE_URL: ${{ vars.VITE_CONVEX_SITE_URL }}
+        run: bun run build
+
+      # `wrangler deploy` returns when the Worker is live, so there is nothing
+      # to poll and no queue to wait on. It also owns the custom domain declared
+      # in `wrangler.jsonc`, which is why no DNS record is written by hand.
+      - name: deploy the Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: bunx wrangler deploy
+
+      - name: both halves report the version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          CONVEX_SITE_URL: ${{ vars.VITE_CONVEX_SITE_URL }}
+          SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
+        run: |
+          set -uo pipefail
+          fail=0
+          for pair in "backend|$CONVEX_SITE_URL/version" "site|$SITE_URL/api/health"; do
+            name="${pair%%|*}"; url="${pair#*|}"
+            got=""
+            for attempt in $(seq 1 20); do
+              got="$(curl -fsS --max-time 10 "$url" | jq -r '.version')" || got=""
+              [ "$got" = "$VERSION" ] && break
+              sleep 5
+            done
+            if [ "$got" = "$VERSION" ]; then
+              echo "$name reports $got"
+            else
+              echo "::error::$name reports '${got:-nothing}', expected $VERSION"
+              fail=1
+            fi
+          done
+          exit $fail
