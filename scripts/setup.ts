@@ -186,11 +186,12 @@ async function main() {
 		ok("bun", haveBun ?? undefined);
 	}
 
-	if (existsSync(join(ROOT, "node_modules"))) ok("dependencies");
-	else
-		await offer("dependencies", "not installed", ["bun", ["install"]], {
-			blocking: true,
-		});
+	/*
+	 * No `node_modules` check, and its absence is the finding rather than an
+	 * oversight: this script is run through `tsx`, which comes FROM
+	 * `node_modules`. It cannot start without them, so reaching this line is the
+	 * proof. A check that can never fail is a line that only ever misleads.
+	 */
 
 	/* -- the app's name ------------------------------------------------------ */
 
