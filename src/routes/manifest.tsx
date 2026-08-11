@@ -115,7 +115,7 @@ function Row({
 	children: React.ReactNode;
 }) {
 	return (
-		<div className="grid grid-cols-[13rem_1fr] gap-4 py-2">
+		<div className="grid grid-cols-[var(--manifest-label)_1fr] gap-4 py-2">
 			{mono ? <Mono className="pt-px">{label}</Mono> : <Path>{label}</Path>}
 			<div className="max-w-[68ch] text-[0.9375rem] leading-[1.5]">
 				{children}
@@ -148,7 +148,21 @@ function Manifest() {
 
 	return (
 		<div className="min-h-svh bg-background">
-			<div className="mx-auto flex w-full max-w-wide flex-col gap-12 p-gutter py-16">
+			{/*
+			 * One label column for the whole page, sized to the longest thing in it
+			 * — `docs/design-tooling.md`, which measures 192 px, with a notch of
+			 * slack so a different font rendering cannot make it touch the gap.
+			 *
+			 * `technical.tsx` argues the opposite and is right about its own case:
+			 * three tables that sit apart, where the column needing the room is not
+			 * the same one twice. These four sections stack in one reading flow, and
+			 * the eye follows the left edge of the right column down the page. Two
+			 * edges in one scroll read as a mistake rather than as a distinction.
+			 */}
+			<div
+				style={{ "--manifest-label": "13rem" } as React.CSSProperties}
+				className="mx-auto flex w-full max-w-wide flex-col gap-12 p-gutter py-16"
+			>
 				<header className="flex flex-col gap-3">
 					<h1 className="font-medium text-[2.5rem] leading-none tracking-tight">
 						{APP.name}
@@ -164,12 +178,21 @@ function Manifest() {
 						<Link
 							key={path}
 							to={path}
-							className="grid grid-cols-[13rem_1fr] gap-4 rounded-md py-2 transition-colors hover:bg-surface"
+							className="group grid grid-cols-[var(--manifest-label)_1fr] gap-4 py-2"
 						>
 							<Path>{path}</Path>
 							<div className="max-w-[68ch] text-[0.9375rem] leading-[1.5]">
-								{name}
-								<span className="block text-muted-foreground">{question}</span>
+								{/* The affordance is an underline on the one line that names
+								    the thing, not a filled surface behind the whole row. A
+								    surface here spanned the grid rather than the text — 400 px
+								    of lit background past the last word — and at the card
+								    radius it read as a pill somebody had left floating. */}
+								<span className="underline decoration-transparent underline-offset-4 transition-colors group-hover:decoration-current">
+									{name}
+								</span>
+								<span className="block text-muted-foreground transition-colors group-hover:text-foreground">
+									{question}
+								</span>
 							</div>
 						</Link>
 					))}
