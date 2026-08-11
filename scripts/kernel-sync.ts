@@ -188,12 +188,24 @@ function main() {
 	console.log(`  installed ${state?.tag ?? "nothing recorded"}`);
 	console.log(`  incoming  ${tag}\n`);
 
-	if (!statusOnly && run(ROOT, "status", "--porcelain")) {
-		fail(
-			"The working tree is dirty, and this refuses to run on one.\n" +
-				"  What it writes has to be visible in one `git diff` and revertible in\n" +
-				"  one command. Commit or stash first.",
-		);
+	/*
+	 * `.kernel-version` is excluded from the check, and it has to be: this script
+	 * writes it, so after the very first sync it is an untracked file that makes
+	 * every later run refuse. The dirty rule is about YOUR edits being tangled
+	 * with the overwrite, and this file is not one of yours.
+	 */
+	if (!statusOnly) {
+		const dirty = run(ROOT, "status", "--porcelain")
+			.split("\n")
+			.filter((line) => line && !line.endsWith(".kernel-version"));
+		if (dirty.length) {
+			fail(
+				"The working tree is dirty, and this refuses to run on one.\n" +
+					"  What it writes has to be visible in one `git diff` and revertible in\n" +
+					"  one command. Commit or stash first.\n\n" +
+					dirty.map((line) => `    ${line}`).join("\n"),
+			);
+		}
 	}
 
 	const kernel = fetchKernel(source, tag);
