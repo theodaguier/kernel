@@ -31,6 +31,7 @@
     "docs/stack.md",
     "kernel.json",
     "scripts/kernel-sync.ts",
+    "scripts/predev.ts",
     "scripts/scaffold.ts",
     "scripts/setup.ts",
     "scripts/stamp-version.ts",

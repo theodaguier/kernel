@@ -68,7 +68,10 @@ On a fresh clone it writes nothing — the files already are the kernel's — an
 bunx convex dev
 ```
 
-This creates the deployment and writes `.env.local` with both Convex URLs. **It comes
+This creates the deployment and writes `.env.local` — with `CONVEX_DEPLOYMENT` and
+`VITE_CONVEX_URL`, and **not** `VITE_CONVEX_SITE_URL`. Nothing writes that one, so every
+fresh app is a variable short until `bun run setup` derives it: same deployment, `.cloud`
+swapped for `.site`. **It comes
 before `bun run dev`, and that is not a preference.** Both URLs are baked into the bundle
 at build time rather than read at runtime, so a dev server started without them fails on
 the first request. The error says exactly that, and it still surprises people once.
@@ -76,6 +79,11 @@ the first request. The error says exactly that, and it still surprises people on
 `docs/stack.md` argues why they are baked. The short version: a Cloudflare Worker has no
 ambient environment, only the bindings declared for it, and the failure mode when this is
 got wrong is every page returning 500 while the static assets serve perfectly.
+
+`bun run dev` refuses to start without both, rather than binding a port it cannot answer on.
+A server that can only serve 500s should not be reachable — being stopped is cheaper than
+being told, especially when the assets keep serving and the whole thing reads as a code
+problem.
 
 Leave `bunx convex dev` running in its own terminal while you work.
 

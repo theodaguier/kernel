@@ -238,12 +238,33 @@ async function main() {
 
 	/* -- the deployment ------------------------------------------------------ */
 
-	const envLocal = read(".env.local") ?? "";
-	const hasConvex =
-		/^VITE_CONVEX_URL=\S/m.test(envLocal) &&
-		/^VITE_CONVEX_SITE_URL=\S/m.test(envLocal);
+	let envLocal = read(".env.local") ?? "";
+	const cloudUrl = envLocal.match(/^VITE_CONVEX_URL=(\S+)/m)?.[1];
+	const hasSiteUrl = /^VITE_CONVEX_SITE_URL=\S/m.test(envLocal);
 
-	if (hasConvex) {
+	/*
+	 * `convex dev` writes `CONVEX_DEPLOYMENT` and `VITE_CONVEX_URL`. It does not
+	 * write `VITE_CONVEX_SITE_URL`, and nothing else does either — so every fresh
+	 * app is one variable short and meets
+	 * "must be set when the bundle is built" on its first request.
+	 *
+	 * It is derivable and only derivable one way: the same deployment, `.cloud`
+	 * swapped for `.site`. Writing it rather than deriving it at the point of use
+	 * keeps `.env.local` a complete answer to "what is this app pointed at",
+	 * which is the question somebody opens that file to settle.
+	 */
+	if (cloudUrl && !hasSiteUrl) {
+		const siteUrl = cloudUrl.replace(/\.convex\.cloud\/?$/, ".convex.site");
+		appendFileSync(
+			join(ROOT, ".env.local"),
+			`\n# Derived from VITE_CONVEX_URL: same deployment, .cloud swapped for .site.\n# convex dev does not write this one, and the app cannot build without it.\nVITE_CONVEX_SITE_URL=${siteUrl}\n`,
+		);
+		envLocal = read(".env.local") ?? "";
+		done++;
+		ok("VITE_CONVEX_SITE_URL", `derived — ${siteUrl}`);
+	}
+
+	if (cloudUrl && /^VITE_CONVEX_SITE_URL=\S/m.test(envLocal)) {
 		ok("a Convex deployment", ".env.local carries both URLs");
 	} else {
 		/*
