@@ -30,6 +30,30 @@ import { HomeView } from "#/components/screens/home.tsx";
  */
 
 /**
+ * The widths the board frames at, one per case this product's layout has.
+ *
+ * `docs/layout.md` is what decides how many there are, and this list mirrors it.
+ * With no breakpoint there is one entry; with a breakpoint there are two, one on
+ * either side of it. A third frame size documents nothing unless the layout
+ * genuinely has a third case, and it costs a column of the board to look at.
+ *
+ * 375 × 812 and 1440 × 900 are the usual pair: a phone, and a desktop window
+ * wide enough that a capped column leaves visible emptiness around it. That
+ * emptiness is a design decision, which is the reason for showing it at all.
+ *
+ * The placement engine reads this and derives `ViewportName` from its keys, so
+ * adding a case here adds it to the settings menu and to the layouts without
+ * anything downstream knowing how many there are.
+ */
+export const VIEWPORTS = {
+	mobile: { label: "Mobile", width: 375, height: 812 },
+	desktop: { label: "Desktop", width: 1440, height: 900 },
+} as const satisfies Record<
+	string,
+	{ label: string; width: number; height: number }
+>;
+
+/**
  * The first version's columns.
  *
  * Named after the version's id rather than after its name: the id is what URLs

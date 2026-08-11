@@ -29,6 +29,7 @@ The splits already made, and they are the shape of every future one:
 | `src/components/prototype/board.tsx` — placement, connectors, canvas | `src/config/flow-board.tsx` — the screens, the states, the transitions |
 | `src/lib/analytics.ts` — the client, the consent posture, the error capture | `src/config/analytics.ts` — the events this product sends |
 | `docs/stack.md` — what follows from the tools | `docs/guidelines.md` — what follows from this product |
+| `docs/stack.md` — how Better Auth is integrated, and every trap in it | `convex/auth.ts` — which providers, which plugins, what happens on link |
 
 If you find yourself needing to edit an owned file to make this app correct, that is not a
 reason to edit it. It is a seam the kernel is missing, and the fix goes in the kernel.

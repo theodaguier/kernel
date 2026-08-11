@@ -225,11 +225,12 @@ export function SpecRow({
 /**
  * A narrow column, at the product's real width.
  *
- * The product is a 448 px column at most — `docs/layout.md` settles it. A
- * component shown full width in a 900 px area is judged under conditions it
- * will never meet.
+ * Whatever `--container-column` says, which `docs/layout.md` settles and the
+ * kernel starts at 448 px. A component shown full width in a 900 px area is
+ * judged under conditions it will never meet.
  *
- * The token rather than `max-w-md`: both are 448, but only the token says WHY.
+ * The token rather than `max-w-md`: they happen to agree at the default, but
+ * only the token follows the column when the column moves.
  * The default used to be `max-w-sm` — 384 — which contradicted this comment and
  * forced every caller to fix it by hand.
  *

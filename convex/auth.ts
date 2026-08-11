@@ -3,7 +3,7 @@ import { createClient } from "@convex-dev/better-auth";
 import { convex } from "@convex-dev/better-auth/plugins";
 import { betterAuth } from "better-auth/minimal";
 import { anonymous } from "better-auth/plugins/anonymous";
-import { components, internal } from "./_generated/api";
+import { components } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
 import { query } from "./_generated/server";
 import authConfig from "./auth.config";
@@ -13,9 +13,9 @@ const siteUrl = process.env.SITE_URL!;
 /**
  * Google is only enabled if both of its variables exist.
  *
- * Without this guard, a deployment with no credentials would fail at auth
- * startup — and the outage would hit anonymous sessions too, meaning the entire
- * game, for a feature nobody uses yet.
+ * Without this guard, a deployment with no credentials fails at auth startup —
+ * and the outage takes anonymous sessions with it, meaning every reader, for a
+ * feature nobody has configured yet.
  *
  *   npx convex env set GOOGLE_CLIENT_ID <id>
  *   npx convex env set GOOGLE_CLIENT_SECRET <secret>
@@ -44,41 +44,46 @@ export const createAuth = (ctx: GenericCtx<DataModel>) =>
 		database: authComponent.adapter(ctx),
 		socialProviders,
 		plugins: [
-			// The player gets an identity on their first game start, with no sign-in
-			// screen. See docs/userflow.md, F1 and F2.
-			anonymous({
-				/**
-				 * Reattaches games played anonymously to the account just created.
-				 * Without this, signing up erases your own history.
-				 *
-				 * `user.id` de Better Auth EST l'identifiant du document Convex que
-				 * `games.userId` stores — verified by measurement, not inferred: an
-				 * anonymous session and the game it created carry the same string.
-				 */
-				onLinkAccount: async ({ anonymousUser, newUser }) => {
-					// The callback runs in the context of an auth request, so an action.
-					// The guard covers read contexts, where writing would be impossible
-					// anyway.
-					if (!("runMutation" in ctx)) return;
-					await ctx.runMutation(internal.game.transferGames, {
-						fromUserId: anonymousUser.user.id,
-						toUserId: newUser.user.id,
-					});
-				},
-			}),
+			/*
+			 * A reader gets a real identity on their first gesture, with no sign-in
+			 * screen and nothing to notice. It is what makes an account-free journey
+			 * possible at all, and `docs/userflow.md` is where an app describes its
+			 * own.
+			 *
+			 * **`onLinkAccount` is the seam, and leaving it empty is a decision with
+			 * a cost.** It fires when an anonymous session becomes a real account,
+			 * and it is the only moment at which the two ids are both in hand.
+			 * Without it, signing up silently orphans everything the reader did
+			 * before — their own history, unreachable, with nothing on screen to say
+			 * so.
+			 *
+			 * So: if this product stores anything against a user id, move it here.
+			 *
+			 *   onLinkAccount: async ({ anonymousUser, newUser }) => {
+			 *     // The callback runs inside an auth request. The guard covers read
+			 *     // contexts, where writing would be impossible anyway.
+			 *     if (!("runMutation" in ctx)) return;
+			 *     await ctx.runMutation(internal.<module>.transfer, {
+			 *       fromUserId: anonymousUser.user.id,
+			 *       toUserId: newUser.user.id,
+			 *     });
+			 *   },
+			 *
+			 * One fact worth having rather than rediscovering: **Better Auth's
+			 * `user.id` IS the Convex document id** your tables should store —
+			 * verified by measurement, not inferred. An anonymous session and the row
+			 * it created carry the same string.
+			 */
+			anonymous(),
 			convex({ authConfig }),
 		],
 	});
 
 /**
- * Ce que l'interface a besoin de savoir du joueur, et rien de plus.
+ * What the interface needs to know about the reader, and nothing more.
  *
- * Still narrower than the user document, but wider than it was. It returned the
- * name alone, on the argument that the screen had to tell an anonymous session
- * from a real account and not to know its email address — which was true of the
- * screen that only greeted you. The account screen now SHOWS the player their
- * own identity, and an identity you cannot see is the grievance that opened this
- * change: the email and the avatar are the two fields that make it one.
+ * Narrower than the user document on purpose. Widen it only for a field a screen
+ * actually shows: every one added here is a field every caller now receives.
  *
  * They are the reader's own, never anyone else's. `safeGetAuthUser` resolves the
  * caller and nothing takes a user id as an argument, so there is no shape of

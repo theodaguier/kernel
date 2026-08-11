@@ -3,7 +3,7 @@ import type * as React from "react";
 
 import { Mono } from "#/components/design/demo.tsx";
 import { Shell } from "#/components/shell.tsx";
-import { VERSIONS } from "#/config/flow-board.tsx";
+import { VERSIONS, VIEWPORTS } from "#/config/flow-board.tsx";
 import type { Rect } from "./canvas.tsx";
 import { type Cubic, interrupt, labelBox } from "./curve.ts";
 
@@ -76,29 +76,19 @@ export type Column = { group: string; screens: Screenshot[] };
 export type Flow = { from: string; to: string; label: string };
 
 /**
- * The two viewports, and there are exactly two because the product has exactly
- * two cases.
+ * Which widths the board frames at, derived from the app's own list.
  *
- * `docs/layout.md` makes it a decision: no breakpoint, one column, capped at
- * 448 px. Below the cap the column is full width and its content is whatever the
- * screen leaves; above it, the column stops growing and centres, and the extra
- * space stays empty. 375 and 1440 are one on each side of that line — every
- * other width renders as one of these two, so a third frame size would document
- * nothing.
+ * The frame sizes belong to `docs/layout.md` and are declared in
+ * `src/config/flow-board.tsx`, because how many cases a layout has is exactly
+ * the kind of thing an app decides. A product with no breakpoint has one; one
+ * with a breakpoint has two, on either side of it; a third would document
+ * nothing unless the layout genuinely has a third case.
  *
- * The board is where the claim gets checked rather than believed: the emptiness
- * around a 448 px column on a 1440 px screen is a design decision, and it is
- * hard to judge a decision you have never seen at scale.
+ * The board is where that claim gets checked rather than believed: the emptiness
+ * around a narrow column on a wide screen is a design decision, and it is hard
+ * to judge a decision you have never seen at scale.
  */
-export type ViewportName = "mobile" | "desktop";
-
-export const VIEWPORTS: Record<
-	ViewportName,
-	{ label: string; width: number; height: number }
-> = {
-	mobile: { label: "Mobile", width: 375, height: 812 },
-	desktop: { label: "Desktop", width: 1440, height: 900 },
-};
+export type ViewportName = keyof typeof VIEWPORTS;
 
 const LABEL_HEIGHT = 30;
 /** A transition's label, and the air left around it where the line stops. */
@@ -157,7 +147,7 @@ export function Screen({
  * the config. Passing it through here keeps the route's imports pointed at the
  * engine, which is the thing whose interface the kernel controls.
  */
-export { VERSIONS };
+export { VERSIONS, VIEWPORTS };
 
 export const DEFAULT_VERSION = VERSIONS[0].id;
 export const VERSION_IDS = new Set(VERSIONS.map((v) => v.id));
