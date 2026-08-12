@@ -67,7 +67,7 @@ import {
 	ColorsDoc,
 	FocusAndMotionDoc,
 	GlassDoc,
-	RadiiDoc,
+	RadiusDoc,
 } from "#/components/design/sections/foundations.tsx";
 import { LayoutDoc } from "#/components/design/sections/layout.tsx";
 import {
@@ -151,7 +151,7 @@ const FOUNDATIONS: Entry[] = [
 	{ id: "colors", name: "Colors", render: () => <ColorsDoc /> },
 	{ id: "typography", name: "Typography", render: () => <TypographyDoc /> },
 	{ id: "specimen", name: "Specimen", render: () => <Specimen /> },
-	{ id: "radii", name: "Radii", render: () => <RadiiDoc /> },
+	{ id: "radius", name: "Radius", render: () => <RadiusDoc /> },
 	{ id: "glass", name: "Glass", render: () => <GlassDoc /> },
 	{ id: "layout", name: "Layout", render: () => <LayoutDoc /> },
 	{

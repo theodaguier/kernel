@@ -29,6 +29,7 @@
     "format": "biome format",
     "lint": "biome lint",
     "check": "biome check",
+    "check:icons": "bun run scripts/check-icons.ts",
     "cf-typegen": "wrangler types",
     "kernel:status": "tsx scripts/kernel-sync.ts --status",
     "kernel:sync": "tsx scripts/kernel-sync.ts",

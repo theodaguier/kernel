@@ -79,7 +79,7 @@ export function TypographyDoc() {
 	return (
 		<Doc
 			id="typography"
-			name="TypographyDoc"
+			name="Typography"
 			usage="Two families, two weights, eight steps. Everything else follows."
 		>
 			<Demo

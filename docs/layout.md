@@ -75,6 +75,68 @@ The root gap is the only thing that varies from screen to screen, through `class
 
 ---
 
+## The screen kinds, and what each one is made of
+
+**Fill this in before the second screen, not after the tenth.** A product has two or three kinds of
+screen, each with its own chrome, and the cost of leaving it unwritten is not that a screen looks
+wrong — it is that every screen decides for itself and no two agree. That divergence is invisible
+one screen at a time and obvious on the flow board, by which point it is thirty files.
+
+Most products land on some version of this:
+
+| | section screen | pushed screen | bare screen |
+|---|---|---|---|
+| **what it is** | the root of a top-level section | anything reached from another screen | onboarding, sign-in, failure |
+| **screens** | | | |
+| **top bar, wide** | | | |
+| **top bar, narrow** | | | |
+| **navigation, narrow** | | | |
+| **way back** | none — it is a root | always | none |
+| **column** | | | |
+
+Two rules that hold whatever the answers are:
+
+**Derive the kind, do not configure it.** A shell that takes `showBackButton` and `titleStyle` as
+separate props permits a screen with a back control and a root screen's title, which no platform has
+an example of. Deriving the register from the presence of a way back makes the impossible
+arrangement unspellable.
+
+**A pushed screen keeps the section navigation.** It is still inside the section it was reached
+from, and removing the tabs makes going back the only way out of somewhere the reader did not travel
+far to get to.
+
+### The numbers, measured rather than intended
+
+Write them down, and **read them off the rendered product rather than off the classes meant to
+produce them.** The two disagree more often than anyone expects: a scroll container's padding
+cancelled by a snap alignment, a bar padded to one value while the content below it uses another, an
+inset read from `env()` where the frame supplies a variable. Every one of those looks deliberate in
+the code and wrong on the screen.
+
+| | narrow | wide |
+|---|---|---|
+| **top bar height** | | |
+| top bar inset above | `--safe-top`, falling back to `env(safe-area-inset-top)` | |
+| top bar horizontal padding | | |
+| title size and weight | | |
+| hairline under the bar | | |
+| **content horizontal padding** | the gutter | the gutter |
+| **content vertical padding** | | |
+| **gap between blocks** | | |
+| **foot navigation** | | |
+| space reserved for it | | |
+| **overlay** | | |
+
+**The bar and the content share the gutter**, and it is the one alignment worth re-checking after
+any change to either. A bar padded to 8 while the content sits at 24 puts every control on a line
+nothing else in the product uses, and nobody can name what is wrong with it.
+
+The exception is a control with padding of its own: aligning its **box** with the gutter pushes its
+glyph inside the text below. Pull it out by its own padding instead, so the glyph lands on the gutter
+and the hit area extends over the edge — which is where a thumb reaching for it goes anyway.
+
+---
+
 ## The 4 px grid
 
 Six steps, and nothing between them.

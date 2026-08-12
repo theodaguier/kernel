@@ -73,6 +73,65 @@ first change.
 
 ---
 
+## Icons
+
+**Phosphor, and always the `/ssr` entry.**
+
+```tsx
+import { MagnifyingGlass } from "@phosphor-icons/react/ssr";
+
+<MagnifyingGlass weight="…" />
+```
+
+Phosphor rather than another set for a reason worth naming: it ships six weights of the same
+drawings. A set with one weight forces a choice between an icon too light beside 500-weight text and
+one too heavy beside a label, and the usual answer is to mix two families.
+
+`@phosphor-icons/react/ssr` and never the package root. The root's icons resolve their weight and
+colour from a React context, which is what makes them client components. The `/ssr` build takes
+everything from props and renders on the server like any other element, which is what this stack
+wants.
+
+### The weight is this product's decision, and it goes here
+
+> **Weight.** Not settled.
+
+One weight, everywhere, and it is a direction decision rather than a preference — it belongs beside
+the palette and the type scale, not in whichever component was written first. Two things worth
+knowing before choosing:
+
+- an **achromatic** direction pushes toward `fill`, because a stroked glyph with no colour carrying
+  it is a hairline against a near-flat surface, and it reads as faint beside a 500-weight label;
+- a direction with a **strong accent** can carry `regular` or `bold`, since the colour does the work
+  the mass would otherwise have to.
+
+### There is no default, and there cannot be one
+
+The obvious move is an `IconContext.Provider` at the root. **It does nothing here.** The `/ssr`
+build's base component reads no context at all: `weight` comes from props and falls back to
+`regular`. A provider renders, changes nothing, and looks like it worked.
+
+So the weight is written at every call site, which makes a forgotten one a real defect and an
+invisible one — nothing overlaps, nothing overflows, nothing errors, and one icon on one screen
+simply has less mass than its neighbours.
+
+Hence a command rather than an eye:
+
+```
+bun run check:icons
+```
+
+`scripts/check-icons.ts` resolves which names come from Phosphor **per file** rather than guessing
+from capitalisation, so it stays quiet enough to be worth running. It checks that a weight was
+chosen and never which one — that part is the paragraph above. It exits non-zero naming the file and
+line.
+
+The three non-shipping routes are exempt, along with `src/components/ui/`: those files arrive from
+the shadcn CLI and are replaced by it, so a weight added there is lost at the next `add`. An icon a
+product wants at its own weight belongs in the component using the primitive, not in the primitive.
+
+---
+
 ## <The rule that decides this product's route structure>
 
 Every product has one constraint that settles how its routes are cut, and it is worth finding before

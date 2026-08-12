@@ -29,6 +29,9 @@ import { BUILD } from "#/lib/version.ts";
  * nothing is ever cut off out of reach. It stays on the column and not on the
  * card, which is what keeps that guarantee.
  *
+ * **Whether it centres at all is the `align` prop**, and a product made of lists
+ * wants `top` on every screen. The argument is beside the prop.
+ *
  * The root gap is set through `className` — a screen with two blocks and a screen
  * with six do not want the same one — and lands on the card, the element that
  * actually holds the blocks.
@@ -37,10 +40,32 @@ export function Shell({
 	wide = false,
 	fill = false,
 	bare = false,
+	align = "center",
 	className,
 	children,
 	...props
 }: {
+	/**
+	 * Where the content sits when there is room left over.
+	 *
+	 * **`center` is the default because it is what the kernel has always done**,
+	 * and changing a default re-lays out every app already built on this at their
+	 * next sync. It is right for the product this was extracted from: a short
+	 * screen with one action, where the action wants to be under the thumb rather
+	 * than at the top of a tall empty page.
+	 *
+	 * It is wrong for a product made of lists. A library, a feed, a settings page
+	 * — anything that scrolls — reads from the top, and centring it puts a heading
+	 * halfway down the viewport with emptiness above it that says nothing. That is
+	 * not a taste question: with `center`, a screen's position on the page depends
+	 * on how much content it happens to have, so the same heading lands somewhere
+	 * different on every screen and nothing lines up between them.
+	 *
+	 * So: **`top` for a screen that scrolls, `center` for a screen that does
+	 * not.** A product where every screen scrolls should pass `top` everywhere and
+	 * say so once in its `docs/layout.md`, rather than deciding it per screen.
+	 */
+	align?: "center" | "top";
 	/**
 	 * The screen has a second thing to show, and takes a second column past
 	 * 896 px. **Which screens, and there should be very few, is a decision
@@ -121,7 +146,11 @@ export function Shell({
 		>
 			<main
 				className={cn(
-					"mx-auto flex w-full flex-1 flex-col justify-center p-gutter",
+					"mx-auto flex w-full flex-1 flex-col p-gutter",
+					// `justify-center` only centres if room is left; past that the column
+					// starts from the top and scrolls either way. `top` is the same
+					// behaviour with the "if room is left" case decided the other way.
+					align === "center" ? "justify-center" : "justify-start",
 					// `@wide` and `max-w-wide` are the SAME token read twice: Tailwind
 					// derives both the container-query breakpoint and the width utility
 					// from `--container-wide`, so the layout can never switch at a width

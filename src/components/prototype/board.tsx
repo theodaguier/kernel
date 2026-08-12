@@ -155,15 +155,22 @@ export function Screen({
 	gap,
 	wide = false,
 	bare = false,
+	align = "center",
 	children,
 }: {
 	gap: string;
 	wide?: boolean;
 	bare?: boolean;
+	/**
+	 * Forwarded, and it has to be: a frame that centred what the product renders
+	 * from the top would be showing a layout that does not exist, which is the one
+	 * thing this board must never do.
+	 */
+	align?: "center" | "top";
 	children: React.ReactNode;
 }) {
 	return (
-		<Shell fill wide={wide} bare={bare} className={gap}>
+		<Shell fill wide={wide} bare={bare} align={align} className={gap}>
 			{children}
 		</Shell>
 	);
