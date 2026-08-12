@@ -254,19 +254,19 @@ export function ColorsDoc() {
 	);
 }
 
-export function RadiiDoc() {
+export function RadiusDoc() {
 	const SCALE: [string, string, string][] = [
-		["rounded-lg", "20", "cartes et panneaux"],
-		["rounded-md", "14", "champs, encarts, pochettes"],
-		["rounded-sm", "8", "squelettes"],
-		["rounded-[var(--radius-tick)]", "3", "segments et graduations"],
-		["rounded-full", "999", "pilules"],
+		["rounded-lg", "20", "cards and panels"],
+		["rounded-md", "14", "fields, insets, thumbnails"],
+		["rounded-sm", "8", "skeletons"],
+		["rounded-[var(--radius-tick)]", "3", "segments and graduations"],
+		["rounded-full", "999", "pills"],
 	];
 
 	return (
 		<Doc
-			id="radii"
-			name="Radii"
+			id="radius"
+			name="Radius"
 			usage={
 				<>
 					One scale only, derived from a base radius. Two components of the same
