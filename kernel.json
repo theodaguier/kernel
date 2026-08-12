@@ -60,6 +60,7 @@
     "src/lib/analytics.ts",
     "src/lib/auth-client.ts",
     "src/lib/auth-server.ts",
+    "src/lib/backend.ts",
     "src/lib/convex-token.ts",
     "src/lib/use-theme.ts",
     "src/lib/utils.ts",

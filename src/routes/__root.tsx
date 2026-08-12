@@ -29,7 +29,13 @@ import appCss from "../styles.css?url";
 
 interface MyRouterContext {
 	queryClient: QueryClient;
-	convexQueryClient: ConvexQueryClient;
+	/**
+	 * Null when the bundle was built without a backend. `#/lib/backend.ts` says
+	 * why that is a value rather than a crash, and this file is the one place
+	 * that has to act on it: no Convex client means no Convex provider, which is
+	 * what lets `/design`, `/prototype` and `/schema` serve.
+	 */
+	convexQueryClient: ConvexQueryClient | null;
 }
 
 const getAuth = createServerFn({ method: "GET" }).handler(async () => {
@@ -52,7 +58,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 		const token = await getAuth();
 
 		if (token) {
-			ctx.context.convexQueryClient.serverHttpClient?.setAuth(token);
+			ctx.context.convexQueryClient?.serverHttpClient?.setAuth(token);
 		}
 
 		return { isAuthenticated: !!token, token };
@@ -138,6 +144,25 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 	const pathname = useRouterState({ select: (s) => s.location.pathname });
 	useEffect(() => capturePageview(pathname), [pathname]);
 
+	// Named once because it is mounted from two places below, and the two must
+	// stay identical: a devtools panel present in one branch and absent in the
+	// other is a difference nobody would think to look for.
+	const application = (
+		<>
+			{children}
+			<TanStackDevtools
+				config={{ position: "bottom-right" }}
+				plugins={[
+					{
+						name: "Tanstack Router",
+						render: <TanStackRouterDevtoolsPanel />,
+					},
+					TanStackQueryDevtools,
+				]}
+			/>
+		</>
+	);
+
 	return (
 		// `data-theme` is set by the script below, so BEFORE React hydrates: the
 		// server renders an `<html>` with no attribute and the client finds one. That
@@ -155,23 +180,25 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 				<script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
 			</head>
 			<body>
-				<ConvexBetterAuthProvider
-					client={convexQueryClient.convexClient}
-					authClient={authClient}
-					initialToken={token}
-				>
-					{children}
-					<TanStackDevtools
-						config={{ position: "bottom-right" }}
-						plugins={[
-							{
-								name: "Tanstack Router",
-								render: <TanStackRouterDevtoolsPanel />,
-							},
-							TanStackQueryDevtools,
-						]}
-					/>
-				</ConvexBetterAuthProvider>
+				{/* The provider is conditional, and it is the only thing in this
+				    document that is. Without a backend there is no Convex client to
+				    hand it, and wrapping the tree in a provider holding null would
+				    push the failure into every consumer instead of stopping it here.
+				    What is left renders: the boards read frozen data, and a product
+				    route renders its shell and fails at its first query — which is
+				    the right place to find out, and `bun run dev:design` is the
+				    command that says you accepted it. */}
+				{convexQueryClient ? (
+					<ConvexBetterAuthProvider
+						client={convexQueryClient.convexClient}
+						authClient={authClient}
+						initialToken={token}
+					>
+						{application}
+					</ConvexBetterAuthProvider>
+				) : (
+					application
+				)}
 				<Scripts />
 			</body>
 		</html>
