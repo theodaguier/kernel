@@ -81,6 +81,11 @@ const DOCUMENTS: [string, string][] = [
 		"the three pages above, and the recipes for adding to them",
 	],
 	["docs/kernel.md", "what the kernel owns, and how an update arrives"],
+	[
+		"docs/mobile.md",
+		"whether this product has a native app, and what it shares",
+	],
+	["docs/monorepo.md", "the day a second application needs its own workspace"],
 	["docs/deploying.md", "how a push to main reaches production"],
 	[
 		"docs/releasing.md",

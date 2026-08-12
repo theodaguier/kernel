@@ -5,6 +5,7 @@ import * as React from "react";
 import { APP } from "#/app.config.ts";
 import {
 	DEFAULT_VERSION,
+	DEFAULT_VIEWPORT,
 	Flows,
 	FRAME_IDS,
 	Frames,
@@ -55,7 +56,16 @@ export const Route = createFileRoute("/prototype")({
 		search: Record<string, unknown>,
 	): { f?: string; v?: ViewportName; m?: string; flows?: false } => {
 		const f = search.f === undefined ? undefined : String(search.f);
-		const v = search.v === "desktop" ? ("desktop" as const) : undefined;
+		// Validated against the declared viewports rather than against a literal.
+		// It was `search.v === "desktop"`, which meant a third case added to
+		// `VIEWPORTS` appeared in the settings menu and could not be arrived at:
+		// the key was stripped on the way in and the board reopened on the first.
+		// The default's name never reaches the URL, under the same rule as `m`.
+		const name = search.v === undefined ? undefined : String(search.v);
+		const v =
+			name !== undefined && name !== DEFAULT_VIEWPORT && name in VIEWPORTS
+				? (name as ViewportName)
+				: undefined;
 		// The version, under the same rule as `v`: the first registered board is
 		// the default, so its id never reaches the URL and a bare
 		// `<Link to="/prototype">` keeps opening it.
@@ -90,7 +100,7 @@ function Board() {
 	 * else. The connectors toggle below stays local because it is a preference
 	 * about the drawing, not about the subject.
 	 */
-	const viewport: ViewportName = v ?? "mobile";
+	const viewport: ViewportName = v ?? DEFAULT_VIEWPORT;
 	const version = m ?? DEFAULT_VERSION;
 	const layout = layoutFor(version, viewport);
 
@@ -227,17 +237,22 @@ function Board() {
 						</DropdownMenuRadioGroup>
 						<DropdownMenuSeparator />
 						<DropdownMenuLabel>Viewport</DropdownMenuLabel>
-						{/* Two entries because the product has two cases and not because
-						    two is a nice number: below 448 px the column is full width,
-						    above it the column centres and the rest stays empty. Every
-						    other width renders as one of these. */}
+						{/* One entry per case the layout actually has, and not one per
+						    device somebody owns: below 448 px the column is full width,
+						    above it the column centres and the rest stays empty, and a
+						    native app is given 93 px less than it is shown. Every other
+						    width renders as one of these. The list is the config's — see
+						    `src/config/flow-board.tsx`. */}
 						<DropdownMenuRadioGroup
 							value={viewport}
 							onValueChange={(next) =>
 								navigate({
 									search: (old) => ({
 										...old,
-										v: next === "desktop" ? ("desktop" as const) : undefined,
+										v:
+											next === DEFAULT_VIEWPORT
+												? undefined
+												: (next as ViewportName),
 									}),
 								})
 							}

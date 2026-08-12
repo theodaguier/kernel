@@ -388,15 +388,50 @@ change, and the point of the page is to keep adding states.
 |---|---|---|
 | `VIEWPORTS.mobile` | 375 × 812 | below the 448 px cap, where the column is full width |
 | `VIEWPORTS.desktop` | 1440 × 900 | above it, where the column centres and the rest stays empty |
+| `VIEWPORTS.app` | 393 × 852 | the native surface, with iOS chrome. See below |
 | `LABEL_HEIGHT` | 30 | the title above a frame. The frame box starts that much lower |
 | `COLUMN_GAP` | 200 | wide enough to hold a connector and its label |
 | `ROW_GAP` | 72 | between two frames in a column |
 | `HEADER_ROOM` | 104 | above the first row, for the group heading |
 | `ROWS_PER_COLUMN` | 4 | past this, a group wraps into a second sub-column of its own |
 
-There are exactly two viewports because the product has exactly two cases. `docs/layout.md` makes it
-a decision: no breakpoint, one column, capped at 448 px. Every other width renders as one of these
-two, so a third frame size would document nothing.
+There is one viewport per case the layout has, and not one per device somebody owns.
+`docs/layout.md` makes the web side a decision: no breakpoint, one column, capped at 448 px. Every
+other width renders as one of those two, so a third web frame would document nothing.
+
+The list is read rather than counted. `ViewportName`, the layouts, the settings menu and the `?v=`
+validator all derive from the keys of `VIEWPORTS`, and the first key is the default — which is the
+one `?v=` is absent for. Both of those were literals until a third case existed, and the symptom was
+precise: the new viewport appeared in the menu, had no layout built for it, and had its name stripped
+off the URL on the way in.
+
+### The native frame
+
+`app` is the one viewport that declares a `chrome`, and `src/components/prototype/device.tsx` owns
+what that means. It exists for a single number: **an iPhone keeps 93 px for itself**, 59 at the top
+for the status bar and the Dynamic Island, 34 at the foot for the home indicator. A native screen
+framed as a bare rectangle has room it will never have, and it is reliably the heading and the
+primary action that end up in the space it borrowed.
+
+The insets reach the screen as `--safe-top` and `--safe-bottom` rather than as padding applied from
+outside, because padding would push down the things meant to run *under* the bar as well — a cover, a
+map, a gradient. `Shell` reads the two variables and falls back to `env(safe-area-inset-*)`, so the
+same screen is laid out by the same rule on the board, in a standalone PWA and in a browser, and only
+the source of the numbers differs.
+
+The chrome contains the time and the Dynamic Island and nothing else. No battery, no signal, no
+carrier: none of them changes a layout decision, and each is a pixel somebody would maintain. The
+island is drawn black in both themes because it is not a surface in the direction's scale — it is the
+part of the panel that does not emit light.
+
+**What this frame is honest about is the space, and not the platform.** What renders inside it is
+still the web component, so the type scale, the control heights and every transition are the
+browser's. It is the one frame on this board that shows a proposal rather than a derivation, and
+`docs/mobile.md` owns both that admission and the point at which it stops being true.
+
+The frame sizes are the app's, in `src/config/flow-board.tsx`, and the platform insets are the
+kernel's. An app that declared its own numbers would be free to grant itself the 40 px the frame
+exists to take away.
 
 `ROWS_PER_COLUMN` is not cosmetic. Without the wrap, one group of seven set the height of the whole
 board and "fit to screen" opened at 13 percent, which is a shape you cannot read anything from.
@@ -510,6 +545,10 @@ unknown id draws nothing rather than throwing.
 **Add a version.** Add an entry to `VERSIONS` with a fresh id, a name, and its own columns and flows
 constants. Keep frame ids identical to the version you want to compare against, so `?f=` carries
 across the switch.
+
+**Add a viewport.** Add an entry to `VIEWPORTS` in `src/config/flow-board.tsx`. Nothing downstream
+counts them. Do it because the layout has a case that neither existing frame shows, and give it a
+`chrome` only if that case is a native app.
 
 **Add a token.** Declare it in `:root`, mirror it in the light block, alias it in `@theme inline`,
 then look at it in `/design`, entry Colors, in both themes.

@@ -157,6 +157,7 @@ the data it renders moves to `src/config/`. `docs/kernel.md` is the full account
 | `bun run version:print` | the string, for a shell |
 | `bun run kernel:status` | what a sync would change |
 | `bun run kernel:sync` | pull the kernel |
+| `bun run monorepo` | open `apps/*` and `packages/*`. Once, the day a second app exists |
 
 Always `bun run <script>` and never `bun <script>`: `bun build` and `bun test` are real bun
 subcommands, and would run neither.
@@ -170,6 +171,8 @@ Each owns exactly one question, and none repeats another.
 | `docs/getting-started.md` | from a clone to a deployed app |
 | `docs/stack.md` | every trap that cost a day to find. **Read this before debugging auth** |
 | `docs/kernel.md` | what the kernel owns, and how an update arrives |
+| `docs/mobile.md` | whether this product has a native app, and what the two halves share |
+| `docs/monorepo.md` | the day a second application needs a workspace of its own |
 | `docs/analytics.md` | PostHog: error tracking on by default, analytics behind consent |
 | `docs/design-tooling.md` | the three instruments, and the recipes for adding to them |
 | `docs/layout.md` | the column, the grid, the density |
