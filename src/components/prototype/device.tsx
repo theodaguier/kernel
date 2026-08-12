@@ -156,7 +156,7 @@ function StatusBar({ device }: { device: Chrome }) {
 	return (
 		<div
 			aria-hidden
-			className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-center"
+			className="pointer-events-none absolute inset-x-0 top-0 z-50 flex items-center justify-center"
 			style={{ height: device.insets.top }}
 		>
 			{device.island ? (
@@ -189,7 +189,7 @@ function Handle({ device }: { device: Chrome }) {
 	return (
 		<div
 			aria-hidden
-			className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center"
+			className="pointer-events-none absolute z-50 inset-x-0 bottom-0 flex items-center justify-center"
 			style={{ height: device.insets.bottom }}
 		>
 			<div
