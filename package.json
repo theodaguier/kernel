@@ -30,7 +30,8 @@
     "check": "biome check",
     "cf-typegen": "wrangler types",
     "kernel:status": "tsx scripts/kernel-sync.ts --status",
-    "kernel:sync": "tsx scripts/kernel-sync.ts"
+    "kernel:sync": "tsx scripts/kernel-sync.ts",
+    "monorepo": "tsx scripts/monorepo.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

@@ -6,6 +6,7 @@ import { Shell } from "#/components/shell.tsx";
 import { VERSIONS, VIEWPORTS } from "#/config/flow-board.tsx";
 import type { Rect } from "./canvas.tsx";
 import { type Cubic, interrupt, labelBox } from "./curve.ts";
+import { type ChromeName, Device } from "./device.tsx";
 
 /**
  * The flow board's engine: what a version means, where its frames land, and how
@@ -76,7 +77,7 @@ export type Column = { group: string; screens: Screenshot[] };
 export type Flow = { from: string; to: string; label: string };
 
 /**
- * Which widths the board frames at, derived from the app's own list.
+ * One case the layout has, framed at the size that case actually occurs at.
  *
  * The frame sizes belong to `docs/layout.md` and are declared in
  * `src/config/flow-board.tsx`, because how many cases a layout has is exactly
@@ -87,8 +88,36 @@ export type Flow = { from: string; to: string; label: string };
  * The board is where that claim gets checked rather than believed: the emptiness
  * around a narrow column on a wide screen is a design decision, and it is hard
  * to judge a decision you have never seen at scale.
+ *
+ * `chrome` is what makes a native surface framable, and it is absent for
+ * everything on the web. A browser hands the page every pixel of the viewport; a
+ * native app is shown more than it is given, and the difference is 93 px on an
+ * iPhone. `device.tsx` argues it and owns the numbers — the app names the
+ * platform, never the insets. `docs/mobile.md` covers the surface itself.
  */
+export type Viewport = {
+	label: string;
+	width: number;
+	height: number;
+	chrome?: ChromeName;
+};
+
 export type ViewportName = keyof typeof VIEWPORTS;
+
+/**
+ * Every declared viewport, in the order the config declares them.
+ *
+ * The first is the default — the one `?v=` is absent for — under the same rule
+ * as the first version, so a bare `<Link to="/prototype">` stays legal and
+ * reordering the config changes what that link opens.
+ *
+ * Read from the object rather than written down. Both of these were literals
+ * (`"mobile"`, `"desktop"`) in two places, which made a third viewport declarable
+ * and unreachable: it appeared in the settings menu, had no layout built for it,
+ * and `?v=` rejected its name on the way in.
+ */
+export const VIEWPORT_NAMES = Object.keys(VIEWPORTS) as ViewportName[];
+export const DEFAULT_VIEWPORT: ViewportName = VIEWPORT_NAMES[0];
 
 const LABEL_HEIGHT = 30;
 /** A transition's label, and the air left around it where the line stops. */
@@ -241,7 +270,9 @@ function build(version: BoardVersion, viewport: ViewportName): Layout {
 const LAYOUTS = new Map<string, Record<ViewportName, Layout>>(
 	VERSIONS.map((version) => [
 		version.id,
-		{ mobile: build(version, "mobile"), desktop: build(version, "desktop") },
+		Object.fromEntries(
+			VIEWPORT_NAMES.map((name) => [name, build(version, name)]),
+		) as Record<ViewportName, Layout>,
 	]),
 );
 
@@ -277,7 +308,8 @@ export function frameRect(f: PlacedFrame): Rect {
 }
 
 export function Frames({ layout }: { layout: Layout }) {
-	const columnStride = VIEWPORTS[layout.viewport].width + COLUMN_GAP;
+	const viewport: Viewport = VIEWPORTS[layout.viewport];
+	const columnStride = viewport.width + COLUMN_GAP;
 
 	return (
 		<>
@@ -334,18 +366,25 @@ export function Frames({ layout }: { layout: Layout }) {
 					 * out of the tab order, so twenty-three copies of the same link do not
 					 * turn the board into a keyboard trap, and no `Link` can navigate away
 					 * from the page.
+					 *
+					 * Every frame goes through `Device`, including the web ones, and it is
+					 * the same reason placement is derived: two places deciding what a
+					 * frame's box looks like is one place too many. Without a `chrome` it
+					 * is the plain rounded box it has always been; with one it carries the
+					 * platform's bars and hands the screen its insets.
 					 */}
 					{/* `data-frame` names the box for anything reading the board from the
 					    outside — an export script, a screenshot run. The id is already the
 					    registry's, so the two cannot drift. */}
-					<div
+					<Device
 						inert
 						data-frame={f.id}
-						className="mt-2 overflow-hidden rounded-lg bg-background shadow-overlay"
-						style={{ height: f.height }}
+						chrome={viewport.chrome}
+						height={f.height}
+						className="mt-2"
 					>
 						{f.render()}
-					</div>
+					</Device>
 				</div>
 			))}
 		</>

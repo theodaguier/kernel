@@ -101,6 +101,22 @@ export function Shell({
 			className={cn(
 				"@container flex w-full flex-col",
 				fill ? "h-full min-h-0" : "min-h-svh",
+				/**
+				 * What the platform keeps, and the column never gets.
+				 *
+				 * Three sources, one rule. On the flow board's native frame,
+				 * `--safe-top` and `--safe-bottom` are set by `device.tsx` to what
+				 * `useSafeAreaInsets()` returns on the device being framed. In a
+				 * standalone PWA, the variables are unset and `env()` answers with the
+				 * real thing. In ordinary Safari both are zero, which is also correct:
+				 * the browser's own chrome already sits outside the page.
+				 *
+				 * On the plane rather than on the card, because it is the viewport that
+				 * is short and not the content. The footer below is inside it too — a
+				 * build string under the home indicator is a build string nobody reads.
+				 */
+				"pt-[var(--safe-top,env(safe-area-inset-top,0px))]",
+				"pb-[var(--safe-bottom,env(safe-area-inset-bottom,0px))]",
 			)}
 		>
 			<main

@@ -3,6 +3,7 @@ import {
 	type Column,
 	type Flow,
 	Screen,
+	type Viewport,
 } from "#/components/prototype/board.tsx";
 import { HomeView } from "#/components/screens/home.tsx";
 
@@ -30,12 +31,13 @@ import { HomeView } from "#/components/screens/home.tsx";
  */
 
 /**
- * The widths the board frames at, one per case this product's layout has.
+ * The sizes the board frames at, one per case this product's layout has.
  *
  * `docs/layout.md` is what decides how many there are, and this list mirrors it.
  * With no breakpoint there is one entry; with a breakpoint there are two, one on
- * either side of it. A third frame size documents nothing unless the layout
- * genuinely has a third case, and it costs a column of the board to look at.
+ * either side of it. A frame size that documents nothing costs a whole column of
+ * the board to look at, so the bar for a third is that the layout genuinely has
+ * a third case — not that somebody owns a third device.
  *
  * 375 × 812 and 1440 × 900 are the usual pair: a phone, and a desktop window
  * wide enough that a capped column leaves visible emptiness around it. That
@@ -43,15 +45,26 @@ import { HomeView } from "#/components/screens/home.tsx";
  *
  * The placement engine reads this and derives `ViewportName` from its keys, so
  * adding a case here adds it to the settings menu and to the layouts without
- * anything downstream knowing how many there are.
+ * anything downstream knowing how many there are. **The first entry is the
+ * default**, the one `?v=` is absent for, so reordering this object changes what
+ * a bare `/prototype` link opens.
+ *
+ * `app` is the native surface, and it is the one entry with a `chrome`. What
+ * that buys is the 93 px an iPhone keeps for itself: the status bar takes 59 off
+ * the top and the home indicator 34 off the bottom, and a screen judged without
+ * them is judged with room it will not have. `src/components/prototype/device.tsx`
+ * owns those numbers — this file names the platform and never the insets.
+ *
+ * **Delete it if the answer is settled as no.** `docs/mobile.md` is where that
+ * gets decided, and it is a decision rather than a default: a native frame kept
+ * on a board for a product that will never have an app is a column of screens
+ * nobody is judging anything against.
  */
 export const VIEWPORTS = {
 	mobile: { label: "Mobile", width: 375, height: 812 },
 	desktop: { label: "Desktop", width: 1440, height: 900 },
-} as const satisfies Record<
-	string,
-	{ label: string; width: number; height: number }
->;
+	app: { label: "App", width: 393, height: 852, chrome: "ios" },
+} as const satisfies Record<string, Viewport>;
 
 /**
  * The first version's columns.

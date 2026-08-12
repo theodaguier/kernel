@@ -53,6 +53,8 @@ gets slipped in by whoever is in the file that day.
 - `docs/stack.md` — what follows from the tools. Owned by the kernel, never edited here
 - `docs/design-tooling.md` — the component catalog, the flow board and the data model board
 - `docs/kernel.md` — what the kernel owns, what it seeds, and how an update arrives
+- `docs/mobile.md` — whether this product has a native app. The glossary above is shared with it
+- `docs/monorepo.md` — the workspace a second application needs, and the one command to it
 - `docs/analytics.md` — PostHog. Owned by the kernel; the consent decision is this app's
 - `docs/deploying.md` — how a push to `main` reaches production
 - `docs/releasing.md` — when a tag is worth posing, and what its message has to say
