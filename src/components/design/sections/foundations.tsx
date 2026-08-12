@@ -93,8 +93,8 @@ const ROLES: [string, string, string][] = [
 export function ColorsDoc() {
 	return (
 		<Doc
-			id="couleurs"
-			name="ColorsDoc"
+			id="colors"
+			name="Colors"
 			usage={
 				<>
 					<b>Achromatic</b> neutrals, chroma 0. This is not shadcn's{" "}
