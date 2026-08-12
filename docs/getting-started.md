@@ -122,6 +122,23 @@ machine.
 bun run dev
 ```
 
+**If step 2 is not done yet, this stops rather than starting** — a server whose product
+routes cannot answer is cheaper to be refused than to be handed. But the first three stages
+below need no backend at all, so there is a second way in:
+
+```
+bun run dev:design
+```
+
+That serves `/design`, `/prototype` and `/schema` without a Convex deployment. Product
+routes render their shell and fail at their first query, which is the honest behaviour and
+the reason the plain `bun run dev` still refuses.
+
+The dividing line is stage 4: **`/kernel-new`, `/kernel-direction` and `/kernel-docs` never
+touch the database**, and `/kernel-schema` is the first that does. So the glossary, the
+token layer and the screen documents can all be written and judged before a backend exists,
+which is usually the order the work actually happens in.
+
 Then, in Claude Code, five staged skills. Each stops and hands you something to look at
 before the next one runs.
 

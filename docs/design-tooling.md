@@ -65,6 +65,22 @@ itself by measuring the viewport and because the screens carry a live `Countdown
 second apart on two machines, which React reads as a hydration failure and throws the whole tree away
 over. The data model board has neither problem and renders on the server like any other page.
 
+## None of them needs a backend either
+
+They read frozen data by construction, so they are the surfaces to work on before a Convex deployment
+exists:
+
+```
+bun run dev:design
+```
+
+`bun run dev` refuses to start without a backend, and that refusal used to cover these three as well —
+not by decision but by import graph. `src/lib/auth-server.ts` threw at module scope, which runs when
+the server entry loads rather than when authentication is used, so one missing environment variable
+took down every route before routing began. `src/lib/backend.ts` is what undid that: the absence of a
+backend is now a value, the Convex provider is skipped rather than constructed, and the failure lands
+on the routes that actually read the database.
+
 ---
 
 ## The token layer

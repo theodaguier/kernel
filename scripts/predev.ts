@@ -1,17 +1,30 @@
 /**
- * Refuses to start a dev server that could only serve 500s.
+ * Refuses to start a dev server whose product routes could not answer.
  *
  * Run by the `predev` script, so `bun run dev` cannot get past it.
  *
  * Both Convex URLs are substituted into the bundle at build time, which for a
  * dev server means when Vite boots. Missing, the server starts, compiles, binds
- * a port, prints its address — and answers every request with a 500 whose text
- * is accurate and whose cause is three steps behind it. The static assets serve
- * perfectly the whole time, which is what makes it read as a code problem.
+ * a port, prints its address — and every route that reads the database fails at
+ * its first query, with a cause three steps behind the symptom. The static
+ * assets serve perfectly the whole time, which is what makes it read as a code
+ * problem.
  *
  * **A server that cannot answer should not bind a port.** That is the whole
  * argument for this file. It is cheaper to be stopped than to be told, and the
  * message here names the one command that fixes it rather than the symptom.
+ *
+ * **That argument has one exception, and it took a real morning to find.** The
+ * kernel ships three routes that answer without a backend — `/design`,
+ * `/prototype` and `/schema` — and they are exactly what somebody is working on
+ * during the days before the backend exists. Refusing to start also refused
+ * those, so the guard was blocking the one phase it had no business blocking.
+ *
+ * The block stays the default, because it is right for `bun run dev`. What is
+ * added is an exit that this message names: `bun run dev:design`, which carries
+ * no `predev` hook of its own and therefore never reaches this file. The
+ * application then serves without a backend rather than crashing at
+ * `loadEntries` — see `src/lib/backend.ts`, which is what made that possible.
  *
  * It checks presence and nothing else. A wrong URL is a different failure with
  * a different message, and a check that tried to validate the value would need
@@ -39,9 +52,10 @@ if (missing.length) {
   ${BOLD}Not starting: the app has no backend to point at.${OFF}
 
   ${missing.join(" and ")} ${missing.length > 1 ? "are" : "is"} missing${noFile ? ", and there is no .env.local at all" : " from .env.local"}.
-  Both are substituted into the bundle when Vite boots, so a server started
-  without them answers every request with a 500 and serves its assets fine —
-  which reads as a code problem for as long as it takes to rule one out.
+  Both are substituted into the bundle when Vite boots, so nothing that reads
+  the database can work: every product route renders its shell and then fails
+  at its first query. The assets serve perfectly throughout, which is what
+  makes it read as a code problem for as long as it takes to rule one out.
 
   ${BOLD}Two commands, in this order:${OFF}
 
@@ -50,6 +64,14 @@ if (missing.length) {
 
   ${DIM}convex dev writes VITE_CONVEX_URL and never VITE_CONVEX_SITE_URL.${OFF}
   ${DIM}setup derives the second from the first — see docs/getting-started.md.${OFF}
+
+  ${BOLD}Or start without one, to work on the design surfaces:${OFF}
+
+      bun run dev:design   ${DIM}/design, /prototype and /schema${OFF}
+
+  ${DIM}Those three read frozen data and need no backend. Everything else${OFF}
+  ${DIM}renders its shell and fails at its first query, which is the point:${OFF}
+  ${DIM}the failure lands where it can be read instead of on every route.${OFF}
 `);
 	process.exit(1);
 }
