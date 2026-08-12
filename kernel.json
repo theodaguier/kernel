@@ -47,6 +47,7 @@
     "scripts/version.ts",
     "src/components/design/demo.tsx",
     "src/components/design/entry.ts",
+    "src/components/placeholder.tsx",
     "src/components/prototype/board.tsx",
     "src/components/prototype/canvas.tsx",
     "src/components/prototype/curve.ts",
