@@ -50,6 +50,25 @@ the space, and that is most of what a layout decision turns on. It is not honest
 platform: what renders inside it is the web component, not a React Native view, so the
 type scale, the control heights, the scroll physics and every transition are the browser's.
 
+### Put it last in `VIEWPORTS`, and the reason is not tidiness
+
+The first entry of that object is the board's default — the one a bare `/prototype` link
+opens — and **what a layout is judged as first is what it becomes.**
+
+That is not a hypothesis. An app built on this kernel put `app` first, and within a day its
+web layout had a title bar with a back chevron, four tabs pinned to the foot of the browser
+window, and a 448 px column adrift in 1440 px of empty page. Every one of those decisions
+was reasonable given the one before it, and the first one was opening the board on a
+handset. Nobody decided to build a phone; the board proposed one and each screen agreed.
+
+So `desktop` first for a product that ships in a browser, and this frame after it. The
+inversion costs nothing and is invisible until it has already cost a week.
+
+The same care applies to what the frame draws over the app. The status bar and the home
+indicator are painted **above** whatever renders inside, because that is what the platform
+does — an app whose own header sits under them on a device would be a bug, and a frame that
+let it look fine would be hiding one.
+
 The board's rule everywhere else is that a frame renders the product's real view fed frozen
 data. This is the one frame that does not, and it stops being an exception the day
 `apps/mobile` exists — at which point the frame renders the native screens through

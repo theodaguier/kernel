@@ -37,6 +37,7 @@
     "docs/releasing.md",
     "docs/stack.md",
     "kernel.json",
+    "scripts/check-icons.ts",
     "scripts/kernel-sync.ts",
     "scripts/monorepo.ts",
     "scripts/predev.ts",
