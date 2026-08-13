@@ -5,9 +5,10 @@ import { APP } from "#/app.config";
  * The theme, held by an attribute on `<html>`.
  *
  * Three possible settings, two renderings. `system` is not a third theme: it is
- * the absence of a choice, delegating to `prefers-color-scheme`. That is why the
- * settings component carries two switches rather than three buttons — dark theme
- * on one side, follow the system on the other, the second disabling the first.
+ * the absence of a choice, delegating to `prefers-color-scheme`. The settings
+ * control carries all three in one group — light, dark, system — and never as
+ * a toggle bolted on beside the light/dark choice, because `system` is a peer
+ * of the other two and not a modifier of them.
  *
  * The write happens on `document.documentElement` and not in rendered React
  * state: the theme is a property of the whole document, not of a subtree. The

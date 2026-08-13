@@ -138,11 +138,12 @@ function Board() {
 	 * The board's own settings.
 	 *
 	 * The theme is the reason this menu exists — judging a screen means seeing it
-	 * in both — and it writes to the same key the catalog's switches do, so the
-	 * two pages never disagree. Three radio items rather than the catalog's pair
-	 * of switches: `system` is not a third theme but the absence of a choice, and
-	 * a radio group says that in one control instead of two that disable each
-	 * other.
+	 * in both — and it writes to the same key the catalog's toggle does, so the
+	 * two pages never disagree. Three radio items rather than a pair of switches
+	 * that disable each other: `system` is not a modifier bolted on beside the
+	 * light/dark choice, it is a peer of the other two — the absence of a choice,
+	 * delegating to `prefers-color-scheme` — and a radio group says that in one
+	 * control.
 	 *
 	 * The connectors join it because they are the only other thing about the board
 	 * that is a matter of taste: they carry the flow, and they also cross the
