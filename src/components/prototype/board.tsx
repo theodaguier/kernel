@@ -700,9 +700,24 @@ function connector(
 	if (lane) {
 		p0 = { x: am.x, y: a.y + a.height };
 		p3 = { x: bm.x, y: b.y + b.height };
-		const drop = Math.max(80, (lane.y - p0.y) * 0.75);
-		p1 = { x: p0.x, y: p0.y + drop };
-		p2 = { x: p3.x, y: p3.y + Math.max(80, (lane.y - p3.y) * 0.75) };
+		/*
+		 * **Divided by 0.75, not multiplied by it, and that is the whole of it.**
+		 *
+		 * A cubic with both control points pushed straight down by `d` has its
+		 * lowest point at `0.75 · d` — so reaching the lane means `d = depth /
+		 * 0.75`, and multiplying instead put the belly at nine sixteenths of the
+		 * way. The curves never got near the band: they bowed gently through the
+		 * middle of the board and crossed every row they were meant to avoid,
+		 * which is a set of long swooping arcs over the frames and exactly what
+		 * the plane looked like.
+		 *
+		 * The floor is what keeps a frame already on the bottom row from leaving
+		 * flat, which is the case the wrong factor hid — a short drop times 0.75 is
+		 * a shorter drop, so those left almost horizontally and cut straight across.
+		 */
+		const dive = (y: number) => Math.max(140, (lane.y - y) / 0.75);
+		p1 = { x: p0.x, y: p0.y + dive(p0.y) };
+		p2 = { x: p3.x, y: p3.y + dive(p3.y) };
 		/* The label rides the first descent rather than the middle of the lane,
 		   where every long connector's would land on every other one's. */
 		return { cubic: [p0, p1, p2, p3], t: 0.12 };
