@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type * as React from "react";
 
-import { Mono } from "#/components/design/demo.tsx";
+import { Caption } from "#/components/design/demo.tsx";
 import { Shell } from "#/components/shell.tsx";
 import { VERSIONS, VIEWPORTS } from "#/config/flow-board.tsx";
 import { type Rect, useCanvasScale } from "./canvas.tsx";
@@ -403,11 +403,11 @@ export function Frames({ layout }: { layout: Layout }) {
 					{/*
 					 * Set large in canvas units rather than in screen ones. Group headings
 					 * are what you read at the zoom where the whole board fits, and 10 px
-					 * of monospace at that scale is three pixels of nothing.
+					 * of label text at that scale is three pixels of nothing.
 					 */}
-					<Mono className="whitespace-nowrap text-[2.5rem] leading-none">
+					<Caption className="whitespace-nowrap text-[2.5rem] leading-none">
 						{group}
-					</Mono>
+					</Caption>
 				</div>
 			))}
 
@@ -435,7 +435,7 @@ export function Frames({ layout }: { layout: Layout }) {
 						onPointerDown={(e) => e.stopPropagation()}
 						className="inline-block rounded-sm transition-colors hover:text-foreground"
 					>
-						<Mono>{f.title}</Mono>
+						<Caption>{f.title}</Caption>
 					</Link>
 					{/*
 					 * No outline. The screen is lifted off the plane with the system's

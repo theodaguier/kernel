@@ -1,4 +1,8 @@
-import { Database, FlowArrow, MagnifyingGlass } from "@phosphor-icons/react/ssr";
+import {
+	Database,
+	FlowArrow,
+	MagnifyingGlass,
+} from "@phosphor-icons/react/ssr";
 import {
 	createFileRoute,
 	Link,

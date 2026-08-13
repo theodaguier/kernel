@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 
 import { APP } from "#/app.config.ts";
-import { Mono } from "#/components/design/demo.tsx";
+import { Caption } from "#/components/design/demo.tsx";
 import { LAYERS } from "#/config/stack.ts";
 import { ANALYTICS_ENABLED } from "#/lib/analytics.ts";
 import { BUILD } from "#/lib/version.ts";
@@ -94,12 +94,13 @@ const DOCUMENTS: [string, string][] = [
 ];
 
 /**
- * A path, in the annotation register but without the transform.
+ * A path a reader copies back, kept in monospace because it is typed verbatim.
  *
- * `Mono` uppercases, which is right for a label and wrong for anything a reader
- * will copy — `CONTEXT.MD` opens no file and `/DESIGN` is not an address.
- * `docs/design-tooling.md` names this trap and the technical pages already keep
- * a local `Ident` for the same reason.
+ * `Caption` is for labels and annotates with the sans; a path is the one thing
+ * here that has to survive being pasted into a terminal, so it stays monospace
+ * and unuppercased — `CONTEXT.MD` opens no file and `/DESIGN` is not an address.
+ * `docs/design-tooling.md` names this split and the technical pages keep a local
+ * `Ident` for the same reason.
  */
 function Path({ children }: { children: React.ReactNode }) {
 	return (
@@ -111,17 +112,22 @@ function Path({ children }: { children: React.ReactNode }) {
 
 function Row({
 	label,
-	mono = false,
+	word = false,
 	children,
 }: {
 	label: string;
-	/** A word is a label and goes in caps. A path is copied and does not. */
-	mono?: boolean;
+	/** A word is a category label and renders in the sans register. A path is
+	 * copied and stays monospace. */
+	word?: boolean;
 	children: React.ReactNode;
 }) {
 	return (
 		<div className="grid grid-cols-[var(--manifest-label)_1fr] gap-4 py-2">
-			{mono ? <Mono className="pt-px">{label}</Mono> : <Path>{label}</Path>}
+			{word ? (
+				<Caption className="pt-px text-foreground">{label}</Caption>
+			) : (
+				<Path>{label}</Path>
+			)}
 			<div className="max-w-[68ch] text-[0.9375rem] leading-[1.5]">
 				{children}
 			</div>
@@ -138,10 +144,10 @@ function Section({
 }) {
 	return (
 		<section className="flex flex-col">
-			{/* The annotation register, which is how this project marks everything
-			    that is scaffolding rather than product. No rules, no frames: what
+			{/* The label register, which is how this project marks everything that
+			    is scaffolding rather than product. No rules, no frames: what
 			    separates the two is a register and never a line. */}
-			<Mono className="pb-3">{title}</Mono>
+			<Caption className="pb-3">{title}</Caption>
 			{children}
 		</section>
 	);
@@ -205,7 +211,7 @@ function Manifest() {
 
 				<Section title="Made of">
 					{LAYERS.map(([layer, what, where]) => (
-						<Row key={layer} label={layer} mono>
+						<Row key={layer} label={layer} word>
 							{what}
 							<span className="block text-muted-foreground">{where}</span>
 						</Row>
@@ -213,25 +219,25 @@ function Manifest() {
 				</Section>
 
 				<Section title="Right now">
-					<Row label="version" mono>
+					<Row label="version" word>
 						<span data-numeric>{BUILD.version}</span>
 						<span className="block text-muted-foreground">
 							{BUILD.commit}, built{" "}
 							{BUILD.builtAt.replace("T", " ").slice(0, 16)}
 						</span>
 					</Row>
-					<Row label="schema" mono>
+					<Row label="schema" word>
 						{tables.length
 							? tables.join(", ")
 							: "no tables yet — /kernel-schema writes the first"}
 					</Row>
-					<Row label="dependencies" mono>
+					<Row label="dependencies" word>
 						<span data-numeric>{dependencies}</span> in the manifest
 						<span className="block text-muted-foreground">
 							each one named and argued on /design, entry Libraries
 						</span>
 					</Row>
-					<Row label="analytics" mono>
+					<Row label="analytics" word>
 						{ANALYTICS_ENABLED
 							? "on — errors from the first visit, product data behind consent"
 							: "off — nothing captured, and the SDK is not downloaded"}
@@ -247,10 +253,10 @@ function Manifest() {
 				</Section>
 
 				<footer className="text-muted-foreground">
-					<Mono>
+					<Caption>
 						this page does not ship — it 404s in production, like the three
 						above
-					</Mono>
+					</Caption>
 				</footer>
 			</div>
 		</div>

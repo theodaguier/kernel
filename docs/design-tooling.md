@@ -37,9 +37,9 @@ Two lists are written by hand, because neither is derivable: the three instrumen
 question each settles, and the documents with what each owns. Both are the kernel's and both
 change about once a year.
 
-It keeps a local `Path` component for anything a reader might copy. `Mono` uppercases, which
-is right for a label and wrong for a path — `CONTEXT.MD` opens no file and `/DESIGN` is not
-an address. The technical pages keep an `Ident` for the same reason.
+It keeps a local `Path` component for anything a reader might copy: `CONTEXT.MD` uppercased opens
+no file and `/DESIGN` is not an address. The technical pages keep an `Ident` for the same reason,
+and both are the only places monospace survives — a reader copies these back verbatim.
 
 The seeded home screen links to it and says so. When `/kernel-screens` replaces that home
 with the product, this page stays.
@@ -160,13 +160,15 @@ never by the family someone filed it under. `TECHNICAL` is not: it is a route th
 stack before the repository it is arranged in, the repository before the backend inside it, and the
 dependency list last because it is the only one of the five you arrive at knowing what you want.
 
-It comes first in `GROUPS` for the same reason. Someone opening the page to judge a button scrolls
-past five rows to reach the components; someone opening it to find out what the thing is made of
-would otherwise scroll past sixty.
+It comes last in `GROUPS` for the same reason. Foundations comes first, because it is the reference
+every other group is judged against; Components follows, then Technical — a route through the system
+read once and rarely returned to — and the product's own last. Someone opening the page to judge a
+button finds it under the tokens that decide it; someone opening it to find out what the thing is
+made of reaches the system maps below the sixty entries rather than above them.
 
-The header above the groups holds the entries that leave the page: `All`, then the two boards. They
-are not a group because everything in a group is an entry this sidebar swaps in place, and a board is
-a different plane.
+The sidebar separates two planes. `All` and the four groups sit in the content, because every one of
+them sets `?c=` and stays on this page; the two boards leave it, so they sit in the footer with the
+theme, and nothing below the catalog is a filter on it.
 
 `GROUPS` is flattened once into `ALL` and `IDS`. The sidebar, the search dialog and `validateSearch`
 all read that same list, so an entry cannot exist in one and be missing from another.
@@ -191,18 +193,18 @@ documentation style:
 | `Doc` | a component's header. `usage` states what it is for in THIS product, or says plainly that nothing calls it yet |
 | `Demo` | one preview block. Card area by default, `plain` when the component IS a surface, no children when the block documents a decision rather than a rendering |
 | `Narrow` | the product's real width, 448 px. A component judged across 900 px is judged under conditions it will never meet |
-| `SpecTable` / `SpecRow` | a table of values on one grid template, headers in `Mono`. Values read down a column, so they compare |
-| `Mono` | the annotation register: navigation, group headings, raw scaffolding text |
+| `SpecTable` / `SpecRow` | a table of values on one grid template, headers in `Caption`. Values read down a column, so they compare |
+| `Caption` | the annotation label: token names, column headings, specimen captions — the kit's own `text-xs font-medium` register |
 | `Note` | prose, capped at 64 characters per line |
 
-`Mono` uppercases, which is right for a label and wrong for anything a reader will copy —
-`@TANSTACK/REACT-ROUTER` installs nothing. The technical pages keep a local `Ident` for package
-names, paths and commands: same family and size, without the transform.
+`Caption` annotates with the sans. Monospace survives only for what a reader copies back verbatim:
+the technical pages keep a local `Ident` for package names, paths and commands, and the manifest a
+`Path` for the same reason. `@TANSTACK/REACT-ROUTER` uppercased installs nothing.
 
-Two rules hold this page together. **No lines**: what separates scaffolding from product is a
-register, monospace, and never a frame. An outline around a preview contradicts the direction at the
-exact spot where it is meant to be read. **No code blocks under previews**: a source listing next to
-a live component is a second copy to maintain, and a lie at the first divergence.
+Two rules hold this page together. **No lines**: what separates scaffolding from product is a label
+register, and never a frame. An outline around a preview contradicts the direction at the exact spot
+where it is meant to be read. **No code blocks under previews**: a source listing next to a live
+component is a second copy to maintain, and a lie at the first divergence.
 
 `Narrow` has one trap, and it has already bitten: passing another width through `className` does not
 work, because `tailwind-merge` does not recognise `column` on its `max-w` scale and leaves both

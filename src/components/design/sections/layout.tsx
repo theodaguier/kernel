@@ -1,4 +1,4 @@
-import { Demo, Doc, Mono } from "#/components/design/demo.tsx";
+import { Caption, Demo, Doc } from "#/components/design/demo.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Input } from "#/components/ui/input.tsx";
 import { Progress } from "#/components/ui/progress.tsx";
@@ -18,8 +18,8 @@ import { Progress } from "#/components/ui/progress.tsx";
  *
  * These colours come from the product palette but take no role in it: `--blue` is
  * explicitly held in reserve in `styles.css`, and green and amber serve here only
- * to annotate a page absent from production. Like the sidebar's monospace, the
- * colour says "this is scaffolding".
+ * to annotate a page absent from production. The colour is what marks this as
+ * scaffolding: a dimension a reader is asked to measure, not a screen they use.
  *
  * They only ever FILL, never write — the palette rule, which holds here as
  * elsewhere. Dimensions and labels stay in `foreground`: in hue, red would drop
@@ -122,13 +122,13 @@ function Ruler({ zones, width }: { zones: Zone[]; width?: number }) {
 			</div>
 			<div className="flex">
 				{zones.map((z) => (
-					<Mono
+					<Caption
 						key={z.id}
 						style={template(z)}
 						className="block overflow-hidden text-center text-foreground"
 					>
 						{z.label}
-					</Mono>
+					</Caption>
 				))}
 			</div>
 		</div>
@@ -261,9 +261,9 @@ export function LayoutDoc() {
 							<div
 								className={`h-6 w-16 shrink-0 rounded-[var(--radius-tick)] ${LEGEND[role].fill} ${LEGEND[role].stroke}`}
 							/>
-							<Mono className="w-24 shrink-0 text-foreground">
+							<Caption className="w-24 shrink-0 text-foreground">
 								{LEGEND[role].word}
-							</Mono>
+							</Caption>
 							<span className="text-[0.6875rem] text-muted-foreground">
 								{LEGEND[role].says}
 							</span>
@@ -355,7 +355,7 @@ export function LayoutDoc() {
 							key={px}
 							className="grid grid-cols-[2rem_2rem_1fr] items-center gap-4"
 						>
-							<Mono className="text-foreground">{px}</Mono>
+							<Caption className="text-foreground">{px}</Caption>
 							<div
 								className={`h-3 rounded-[var(--radius-tick)] ${LEGEND.gap.fill} ${LEGEND.gap.stroke}`}
 								style={{ width: px }}
@@ -367,7 +367,7 @@ export function LayoutDoc() {
 					))}
 
 					<div className="grid grid-cols-[2rem_2rem_1fr] items-center gap-4">
-						<Mono className="text-foreground">10</Mono>
+						<Caption className="text-foreground">10</Caption>
 						<div
 							className={`h-3 rounded-[var(--radius-tick)] ${LEGEND.forbidden.fill} ${LEGEND.forbidden.stroke}`}
 							style={{ width: 10 }}

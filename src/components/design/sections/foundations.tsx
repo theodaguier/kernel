@@ -240,9 +240,7 @@ export function ColorsDoc() {
 						<Row key={name} cols={COLS_ROLES}>
 							<Caption className="text-foreground">{name}</Caption>
 							<Swatch token={name} />
-							<span className="font-mono text-[0.6875rem] text-muted-foreground">
-								{src}
-							</span>
+							<Caption>{src}</Caption>
 							<span className="text-[0.6875rem] text-muted-foreground">
 								{use}
 							</span>
