@@ -180,6 +180,25 @@ const ROW_GAP = 72;
 const HEADER_ROOM = 104;
 
 /**
+ * Room under the last row, where connectors that span more than one column run.
+ *
+ * **A connector between neighbours can go straight; one across the board cannot
+ * go anywhere without passing behind a screen.** Every route between two frames
+ * four columns apart crosses the three columns in between at the height the
+ * frames are at, and there is nothing to do about that except leave the rows.
+ *
+ * So a long connector drops into this band, travels it, and climbs back. It
+ * costs the board a strip of height and it buys the one thing the plane was
+ * missing: a line you can follow from end to end without losing it under a
+ * phone.
+ *
+ * Six lanes, because the band has to hold several at once without them lying on
+ * top of each other, and because past six the strip is taller than a row.
+ */
+const LANE_ROOM = 168;
+const LANES = 6;
+
+/**
  * A screen at a fixed size, for a version file to wrap its views in.
  *
  * `fill` is the one thing the board asks of the product: `min-h-svh` measures
@@ -247,6 +266,8 @@ export type Layout = {
 	viewport: ViewportName;
 	frames: PlacedFrame[];
 	headings: { group: string; column: number }[];
+	/** The top of the band the long connectors run in. See `LANE_ROOM`. */
+	laneTop: number;
 	/** The version's own connectors, carried here so `Flows` needs nothing else. */
 	flows: Flow[];
 	bounds: Rect;
@@ -302,7 +323,12 @@ function build(version: BoardVersion, viewport: ViewportName): Layout {
 	const columns = Math.max(...frames.map((f) => f.column)) + 1;
 	const rows = Math.max(...frames.map((f) => f.row)) + 1;
 
+	/* Where the lanes start: under the tallest row, with the band's own margin
+	   before the first one. */
+	const laneTop = (rows - 1) * rowStride + height + 56;
+
 	return {
+		laneTop,
 		version: version.id,
 		viewport,
 		frames,
@@ -312,7 +338,12 @@ function build(version: BoardVersion, viewport: ViewportName): Layout {
 			x: 0,
 			y: -HEADER_ROOM,
 			width: (columns - 1) * columnStride + width,
-			height: (rows - 1) * rowStride + LABEL_HEIGHT + height + HEADER_ROOM,
+			height:
+				(rows - 1) * rowStride +
+				LABEL_HEIGHT +
+				height +
+				HEADER_ROOM +
+				LANE_ROOM,
 		},
 	};
 }
@@ -493,11 +524,29 @@ export function Flows({ layout }: { layout: Layout }) {
 	 * close was a lumpy blob around the word, the shape of the letters plus a join
 	 * at every corner of every glyph.
 	 */
+	/*
+	 * Which connectors go under the board, and in which lane.
+	 *
+	 * More than one column apart, either way. A neighbour is a short hop that
+	 * crosses nothing; anything further crosses every column in between at the
+	 * height its frames are at, and the band under the rows is where it goes
+	 * instead.
+	 *
+	 * Lanes are handed out in declaration order and wrap. Two long connectors in
+	 * the same lane can still overlap — but they overlap in an empty strip rather
+	 * than behind a screen, which is the difference between crowded and lost.
+	 */
+	let taken = 0;
+
 	const drawn = layout.flows.flatMap((flow) => {
 		const from = byId.get(flow.from);
 		const to = byId.get(flow.to);
 		if (!from || !to) return [];
-		const { cubic, t } = connector(frameRect(from), frameRect(to));
+		const far = Math.abs(to.column - from.column) > 1;
+		const lane = far
+			? { y: layout.laneTop + (taken++ % LANES) * (LANE_ROOM / LANES) }
+			: undefined;
+		const { cubic, t } = connector(frameRect(from), frameRect(to), lane);
 		const box = labelBox(flow.label, LABEL_SIZE, LABEL_ROOM);
 		return [
 			{
@@ -618,7 +667,12 @@ function sideways(distance: number) {
 	return Math.min(260, Math.max(90, distance / 2));
 }
 
-function connector(a: Rect, b: Rect): { cubic: Cubic; t: number } {
+function connector(
+	a: Rect,
+	b: Rect,
+	/** The band under the rows, and which of its lanes this one gets. */
+	lane?: { y: number },
+): { cubic: Cubic; t: number } {
 	const am = { x: a.x + a.width / 2, y: a.y + a.height / 2 };
 	const bm = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 
@@ -628,6 +682,31 @@ function connector(a: Rect, b: Rect): { cubic: Cubic; t: number } {
 	let p3: { x: number; y: number };
 
 	const sameColumn = Math.abs(am.x - bm.x) < 1;
+
+	/*
+	 * A long connector leaves the rows entirely.
+	 *
+	 * **Anything spanning more than one column has to pass behind a screen, and
+	 * there is no route through the frames that does not.** Four columns apart is
+	 * three columns of phones in between, at exactly the height the two ends are
+	 * at. So it drops out of the bottom edge, runs its lane under the board, and
+	 * climbs into the bottom edge of the other — visible the whole way, which is
+	 * the only thing that makes a line followable.
+	 *
+	 * Out of the BOTTOM and not the side: a curve leaving sideways and then diving
+	 * has to cross its own column's rows to get down. Straight down is the one
+	 * direction with nothing in it.
+	 */
+	if (lane) {
+		p0 = { x: am.x, y: a.y + a.height };
+		p3 = { x: bm.x, y: b.y + b.height };
+		const drop = Math.max(80, (lane.y - p0.y) * 0.75);
+		p1 = { x: p0.x, y: p0.y + drop };
+		p2 = { x: p3.x, y: p3.y + Math.max(80, (lane.y - p3.y) * 0.75) };
+		/* The label rides the first descent rather than the middle of the lane,
+		   where every long connector's would land on every other one's. */
+		return { cubic: [p0, p1, p2, p3], t: 0.12 };
+	}
 
 	if (!sameColumn && bm.x > am.x) {
 		// Forward: out of the right edge, into the left one.
