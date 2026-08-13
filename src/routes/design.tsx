@@ -1,4 +1,4 @@
-import { MagnifyingGlass } from "@phosphor-icons/react/ssr";
+import { Database, FlowArrow, MagnifyingGlass } from "@phosphor-icons/react/ssr";
 import {
 	createFileRoute,
 	Link,
@@ -8,7 +8,7 @@ import {
 import * as React from "react";
 
 import { APP } from "#/app.config.ts";
-import { Mono, Note } from "#/components/design/demo.tsx";
+import { Note } from "#/components/design/demo.tsx";
 import type { Entry } from "#/components/design/entry.ts";
 import {
 	BadgeDoc,
@@ -255,10 +255,12 @@ const TECHNICAL: Entry[] = [
  * param resolution read the same list, so there is no way for an entry to exist
  * in one without existing in the other.
  *
- * Technical comes first, and that is the reading order rather than a ranking: it
- * describes the system every other group is a part of. Someone opening this page
- * to judge a button scrolls past four rows to reach it; someone opening it to
- * find out what the thing is made of would otherwise scroll past sixty.
+ * Foundations first, because it is the reference every other group is judged
+ * against: a reader opening this page to decide whether a button holds the
+ * direction reads the tokens before the things made of them. Components is the
+ * bulk, so it follows the reference and precedes the occasional. Technical is a
+ * route through the system read once and rarely returned to, so it sits below
+ * the sixty entries rather than above them.
  *
  * The last group is the product's, and it is the only one declared elsewhere —
  * `src/config/design-catalog.tsx`. It is also the only one that may be empty,
@@ -266,9 +268,9 @@ const TECHNICAL: Entry[] = [
  * own yet: the group is dropped rather than printed with a zero beside it.
  */
 const GROUPS: { label: string; entries: Entry[] }[] = [
-	{ label: "Technical", entries: TECHNICAL },
 	{ label: "Foundations", entries: FOUNDATIONS },
 	{ label: "Components", entries: COMPONENTS },
+	{ label: "Technical", entries: TECHNICAL },
 	...(PRODUCT.length ? [{ label: APP.name, entries: PRODUCT }] : []),
 ];
 
@@ -377,7 +379,6 @@ function CatalogSearch({
 					<CommandItem
 						value="All"
 						keywords={["everything"]}
-						className="font-mono text-[0.8125rem]"
 						onSelect={() => go("all")}
 					>
 						All
@@ -392,7 +393,6 @@ function CatalogSearch({
 								// The id is what the file is named and what sits in the URL,
 								// so `alert-dialog` must find AlertDialog just as well.
 								keywords={[entry.id]}
-								className="font-mono text-[0.8125rem]"
 								onSelect={() => go(entry.id)}
 							>
 								{entry.name}
@@ -408,21 +408,17 @@ function CatalogSearch({
 /**
  * A navigation entry.
  *
- * Same template as the product's rows, tighter: fixed height, medium radius, and
- * an active state obtained through a SURFACE rather than a line or an accent
- * colour. That is the project's own rule applied to its documentation, which is
- * the least a page whose purpose is to judge that rule can do.
+ * The kit's own `SidebarMenuButton` unchanged: `h-8`, `rounded-md`, and an active
+ * state obtained through a surface (`bg-sidebar-accent`) rather than a line or
+ * an accent colour. That is the project's own rule applied to its documentation,
+ * which is the least a page whose purpose is to judge that rule can do.
  */
 function NavItem({ entry, current }: { entry: Entry; current: string }) {
 	const active = current === entry.id;
 
 	return (
 		<SidebarMenuItem>
-			<SidebarMenuButton
-				asChild
-				isActive={active}
-				className="h-8 rounded-md px-2.5 font-mono text-[0.75rem] transition-all"
-			>
+			<SidebarMenuButton asChild isActive={active}>
 				<Link to="/design" search={{ c: entry.id }}>
 					{entry.name}
 				</Link>
@@ -432,11 +428,18 @@ function NavItem({ entry, current }: { entry: Entry; current: string }) {
 }
 
 /**
- * The sidebar is scaffolding, and it says so.
+ * The sidebar is scaffolding, and the kit's own is what it wears.
  *
- * Monospace register, never the product's. The product has no side navigation — it
- * is a 448 px column on a phone — and a sidebar painted in the product's colours
- * would suggest otherwise to anyone opening this page without context.
+ * shadcn's sidebar in its native register: `text-sm` items, `text-xs` labels,
+ * surface-driven active states. The product has no side navigation — it is a
+ * 448 px column on a phone — and this page exists to judge components against
+ * the same kit they are built from, so the kit's voice is the honest one.
+ *
+ * Two planes, and the structure separates them. Everything that swaps an entry
+ * in place — the "All" view and the four groups — sits in the content, because
+ * every one of them sets `?c=` and stays on this page. The two other
+ * instruments leave it, so they sit in the footer with the theme, and nothing
+ * below the catalog is a filter on it.
  */
 function CatalogSidebar({
 	current,
@@ -449,85 +452,49 @@ function CatalogSidebar({
 
 	return (
 		<Sidebar>
-			{/* The header does not scroll: the title and the "All" entry must stay
-			    reachable from anywhere in the list, and that list runs sixty
-			    entries. */}
-			<SidebarHeader className="gap-4 px-3 pt-6 pb-2">
-				{/* Two lines rather than one. The name and the descriptor set in the same
-				    10 px monospace caps as the group labels below carried the weight of
-				    a fourth label, not of the column's title: nothing said where the
-				    hierarchy started. The name takes a size of its own, the descriptor
-				    keeps the label register — and the group labels fall back into
-				    place under it. */}
-				<div className="flex flex-col gap-1.5 px-2.5">
-					<span className="font-mono text-[0.875rem] text-foreground leading-none">
-						{APP.name}
-					</span>
-					{/* It stopped being a component catalog the day the Technical group
-					    landed under it. The descriptor is the one name here made to be
-					    rewritten; the route it sits over is not. */}
-					<Mono>Documentation</Mono>
-				</div>
+			{/* The header does not scroll: the search trigger stays reachable from
+			    anywhere in the list, and that list runs sixty entries. */}
+			<SidebarHeader className="px-3 pt-6 pb-2">
 				{/* A shortcut nobody sees is a shortcut nobody uses: the row states the
 				    pair it answers to, and clicking it opens the same dialog. */}
 				<button
 					type="button"
 					onClick={onSearch}
-					className="flex h-8 w-full items-center gap-2 rounded-md bg-surface-raised px-2.5 font-mono text-[0.75rem] text-muted-foreground transition-colors hover:text-foreground"
+					className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
 				>
-					<MagnifyingGlass weight="fill" className="size-3.5 shrink-0" />
+					<MagnifyingGlass weight="fill" className="size-4 shrink-0" />
 					Search
 					<KbdGroup className="ml-auto">
 						<Kbd>⌘</Kbd>
 						<Kbd>K</Kbd>
 					</KbdGroup>
 				</button>
-				<SidebarMenu>
-					<SidebarMenuItem>
-						<SidebarMenuButton
-							asChild
-							isActive={current === "all"}
-							className="h-8 rounded-md px-2.5 font-mono text-[0.75rem] transition-all"
-						>
-							<Link to="/design" search={{ c: "all" }}>
-								All
-							</Link>
-						</SidebarMenuButton>
-					</SidebarMenuItem>
-					{/* The other two instruments. This page judges components one at a
-					    time; the first of those judges the screens they add up to and the
-					    path between them, and the second draws what the product stores.
-					    None answers either of the others' questions, so they are three
-					    entries and not three tabs.
-
-					    They sit in the header rather than in a group of their own because
-					    they leave the page: everything below is an entry this sidebar
-					    swaps in place, and these two are a different plane. */}
-					<SidebarMenuItem>
-						<SidebarMenuButton
-							asChild
-							className="h-8 rounded-md px-2.5 font-mono text-[0.75rem] transition-all"
-						>
-							<Link to="/prototype">Flow board</Link>
-						</SidebarMenuButton>
-					</SidebarMenuItem>
-					<SidebarMenuItem>
-						<SidebarMenuButton
-							asChild
-							className="h-8 rounded-md px-2.5 font-mono text-[0.75rem] transition-all"
-						>
-							<Link to="/schema">Data model</Link>
-						</SidebarMenuButton>
-					</SidebarMenuItem>
-				</SidebarMenu>
 			</SidebarHeader>
 
 			<SidebarContent className="gap-6 px-3 py-2">
+				{/* "All" is a view on this page — it sets ?c=all — so it sits with the
+				    catalog rather than with the boards that leave. A group of its own
+				    and unlabelled, because it is one entry and a label would repeat the
+				    word the entry already carries. */}
+				<SidebarGroup className="p-0">
+					<SidebarGroupContent>
+						<SidebarMenu className="gap-0">
+							<SidebarMenuItem>
+								<SidebarMenuButton asChild isActive={current === "all"}>
+									<Link to="/design" search={{ c: "all" }}>
+										All
+									</Link>
+								</SidebarMenuButton>
+							</SidebarMenuItem>
+						</SidebarMenu>
+					</SidebarGroupContent>
+				</SidebarGroup>
+
 				{GROUPS.map(({ label, entries }) => (
 					<SidebarGroup key={label} className="gap-1.5 p-0">
-						<SidebarGroupLabel className="h-auto px-2.5 font-mono text-[0.625rem] uppercase tracking-[0.09em]">
+						<SidebarGroupLabel>
 							{label}
-							<span className="ml-auto text-[0.625rem]" data-numeric>
+							<span className="ml-auto" data-numeric>
 								{entries.length}
 							</span>
 						</SidebarGroupLabel>
@@ -542,16 +509,44 @@ function CatalogSidebar({
 				))}
 			</SidebarContent>
 
-			{/* The theme toggle uses the kit's real Switch: the demo and the control
-			    are one object, which is the shortest way to prove it works. The label
-			    is the kit's `Label` too.
+			{/* The other two instruments leave the page, so they sit in the footer
+			    and a gap holds them apart from the catalog above. This page judges
+			    components one at a time; the flow board judges the screens they add
+			    up to, the data model draws what the product stores, and neither is a
+			    filter this sidebar swaps in place.
 
-			    `htmlFor` rather than `aria-labelledby`: `button` is one of HTML's
-			    labelable elements, same as `input` and `select`. Radix's Switch
-			    renders a `<button role="switch">`, so a label genuinely associates
-			    with it — and the text becomes clickable, which `aria-labelledby` does
-			    not give. */}
-			<SidebarFooter className="gap-0 p-3">
+			    The theme block's `bg-surface-raised` is what separates it from the
+			    links above: the direction draws no line, so the surface change is the
+			    signal. */}
+			<SidebarFooter className="gap-4 p-3">
+				<SidebarMenu className="gap-0">
+					<SidebarMenuItem>
+						<SidebarMenuButton asChild>
+							<Link to="/prototype">
+								<FlowArrow weight="bold" />
+								<span>Flow board</span>
+							</Link>
+						</SidebarMenuButton>
+					</SidebarMenuItem>
+					<SidebarMenuItem>
+						<SidebarMenuButton asChild>
+							<Link to="/schema">
+								<Database weight="bold" />
+								<span>Data model</span>
+							</Link>
+						</SidebarMenuButton>
+					</SidebarMenuItem>
+				</SidebarMenu>
+
+				{/* The theme toggle uses the kit's real Switch: the demo and the control
+				    are one object, which is the shortest way to prove it works. The label
+				    is the kit's `Label` too.
+
+				    `htmlFor` rather than `aria-labelledby`: `button` is one of HTML's
+				    labelable elements, same as `input` and `select`. Radix's Switch
+				    renders a `<button role="switch">`, so a label genuinely associates
+				    with it — and the text becomes clickable, which `aria-labelledby` does
+				    not give. */}
 				<div className="overflow-hidden rounded-md bg-surface-raised">
 					<div className="flex h-11 items-center justify-between gap-3 px-3">
 						<Label htmlFor="th-dark">Dark theme</Label>

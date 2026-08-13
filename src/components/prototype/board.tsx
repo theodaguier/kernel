@@ -698,26 +698,40 @@ function connector(
 	 * direction with nothing in it.
 	 */
 	if (lane) {
-		p0 = { x: am.x, y: a.y + a.height };
-		p3 = { x: bm.x, y: b.y + b.height };
 		/*
-		 * **Divided by 0.75, not multiplied by it, and that is the whole of it.**
+		 * Down out of the bottom, along the lane, in through the SIDE.
 		 *
-		 * A cubic with both control points pushed straight down by `d` has its
-		 * lowest point at `0.75 · d` — so reaching the lane means `d = depth /
-		 * 0.75`, and multiplying instead put the belly at nine sixteenths of the
-		 * way. The curves never got near the band: they bowed gently through the
-		 * middle of the board and crossed every row they were meant to avoid,
-		 * which is a set of long swooping arcs over the frames and exactly what
-		 * the plane looked like.
+		 * **Coming back up through the bottom edge was the last place the lines
+		 * still crossed the screens.** The band cleared the rows in between, and
+		 * then the ascent climbed the target's own column from underneath — behind
+		 * every frame stacked below it, which for a target on the top row is three
+		 * of them. The route avoided every column but the one it was going to.
 		 *
-		 * The floor is what keeps a frame already on the bottom row from leaving
-		 * flat, which is the case the wrong factor hid — a short drop times 0.75 is
-		 * a shorter drop, so those left almost horizontally and cut straight across.
+		 * Entering at the left edge — the right edge going backwards — puts the
+		 * climb in the gutter beside the column instead of inside it, which is the
+		 * same edge a short connector uses and the reason the direction still reads.
 		 */
-		const dive = (y: number) => Math.max(140, (lane.y - y) / 0.75);
-		p1 = { x: p0.x, y: p0.y + dive(p0.y) };
-		p2 = { x: p3.x, y: p3.y + dive(p3.y) };
+		const forward = bm.x > am.x;
+		p0 = { x: am.x, y: a.y + a.height };
+		p3 = forward ? { x: b.x, y: bm.y } : { x: b.x + b.width, y: bm.y };
+
+		/*
+		 * Solved rather than guessed, after two versions that missed the band.
+		 *
+		 * A cubic's midpoint is `(y0 + 3·c₁ + 3·c₂ + y₃) / 8`. Holding both controls
+		 * at one height `c` and asking for the middle to land on the lane gives
+		 * `c = (lane − (y₀ + y₃) / 8) / 0.75`, which is what this is. Pushing the
+		 * controls *to* the lane leaves the curve at three quarters of the way
+		 * there, which is how the first two attempts ended up bowing through the
+		 * frames instead of under them.
+		 */
+		const belly = (lane.y - (p0.y + p3.y) / 8) / 0.75;
+		p1 = { x: p0.x, y: belly };
+		p2 = {
+			x: forward ? b.x - COLUMN_GAP / 2 : b.x + b.width + COLUMN_GAP / 2,
+			y: belly,
+		};
+
 		/* The label rides the first descent rather than the middle of the lane,
 		   where every long connector's would land on every other one's. */
 		return { cubic: [p0, p1, p2, p3], t: 0.12 };

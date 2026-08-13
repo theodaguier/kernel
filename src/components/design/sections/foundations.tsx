@@ -1,9 +1,9 @@
 import type * as React from "react";
 
 import {
+	Caption,
 	Demo,
 	Doc,
-	Mono,
 	SpecRow as Row,
 	SpecTable,
 } from "#/components/design/demo.tsx";
@@ -130,10 +130,10 @@ export function ColorsDoc() {
 				>
 					{SURFACES.map(([name, sombre, clair, role]) => (
 						<Row key={name} cols={COLS_SURFACES}>
-							<Mono className="text-foreground">{name}</Mono>
+							<Caption className="text-foreground">{name}</Caption>
 							<Swatch token={name} />
-							<Mono className="text-foreground">{l(sombre)}</Mono>
-							<Mono className="text-foreground">{l(clair)}</Mono>
+							<Caption className="text-foreground">{l(sombre)}</Caption>
+							<Caption className="text-foreground">{l(clair)}</Caption>
 							<span className="text-[0.6875rem] text-muted-foreground">
 								{role}
 							</span>
@@ -190,7 +190,7 @@ export function ColorsDoc() {
 						const passes = Math.abs(lc) >= THRESHOLD;
 						return (
 							<Row key={h} cols={COLS_PALETTE}>
-								<Mono className="text-foreground">{h}</Mono>
+								<Caption className="text-foreground">{h}</Caption>
 								<Swatch token={h} />
 								{/* The hue written as text, at its real size of use. The reader
 								    does not have to trust the measurement, they see it. */}
@@ -200,13 +200,13 @@ export function ColorsDoc() {
 								>
 									Sign out
 								</span>
-								<Mono
+								<Caption
 									className={
 										passes ? "text-foreground" : "text-muted-foreground"
 									}
 								>
 									{lc.toFixed(1)}
-								</Mono>
+								</Caption>
 								<span className="text-[0.6875rem] text-muted-foreground">
 									{role}
 									{passes ? "" : ", fill only"}
@@ -238,7 +238,7 @@ export function ColorsDoc() {
 				>
 					{ROLES.map(([name, src, use]) => (
 						<Row key={name} cols={COLS_ROLES}>
-							<Mono className="text-foreground">{name}</Mono>
+							<Caption className="text-foreground">{name}</Caption>
 							<Swatch token={name} />
 							<span className="font-mono text-[0.6875rem] text-muted-foreground">
 								{src}
@@ -282,7 +282,7 @@ export function RadiusDoc() {
 				{SCALE.map(([cls, px, role]) => (
 					<div key={px} className="flex flex-col items-center gap-2">
 						<div className={`size-16 bg-control ${cls}`} />
-						<Mono className="text-foreground">{px}</Mono>
+						<Caption className="text-foreground">{px}</Caption>
 						<span className="max-w-[7rem] text-center text-[0.6875rem] text-muted-foreground">
 							{role}
 						</span>
