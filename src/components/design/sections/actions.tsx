@@ -104,17 +104,25 @@ export function ButtonDoc() {
 
 			<Demo
 				title="Destructive"
-				note="defined, called by no screen"
+				note="the trigger, then the confirmation"
 				footer={
 					<>
-						A destructive action is usually a <b>row</b> with a red label, not a
-						filled button — the filled one asks to be pressed. This variant
-						exists so the system has no hole in it, not because a screen needs
-						it yet.
+						Two variants, and the difference is whether the action is about to
+						happen or merely being reached for. <code>ghost-destructive</code>{" "}
+						is a red label on a neutral ground — the trigger, the thing a
+						destructive verb looks like in a list or as a trailing control.
+						<code>destructive</code> is a filled red pill — the confirmation it
+						opens, where the colour is the last warning before the action lands.
+						A destructive verb that goes straight through with no confirmation
+						takes <code>destructive</code>; one that opens one takes{" "}
+						<code>ghost-destructive</code>.
 					</>
 				}
 			>
-				<Button variant="destructive">Delete the account</Button>
+				<Narrow>
+					<Button variant="ghost-destructive">Remove</Button>
+					<Button variant="destructive">Remove them</Button>
+				</Narrow>
 			</Demo>
 
 			<Demo title="As a link" note="asChild, semantics follow the use">
