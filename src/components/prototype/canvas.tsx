@@ -25,6 +25,28 @@ import {
 
 export type Rect = { x: number; y: number; width: number; height: number };
 
+/**
+ * The plane's current zoom, for anything drawn on it that must not scale.
+ *
+ * **A stroke on this canvas is not a stroke on the screen.** The whole layer is
+ * one CSS transform, so a 2 px line is 2 px only at 100 % — at the zoom the board
+ * opens on it is a sixth of a pixel and the connectors between the frames were
+ * simply not there. Nothing about that is visible while writing the component:
+ * it looks correct at every zoom a developer happens to be at.
+ *
+ * `vector-effect: non-scaling-stroke` fixes a stroke and not a marker: an
+ * arrowhead is sized in stroke-width units of USER space, so it keeps shrinking
+ * and a connector arrives nowhere. Dividing the width by the scale keeps the
+ * line and its arrow the same apparent size together, which is why this is a
+ * number a consumer reads rather than a CSS property it sets.
+ *
+ * Defaults to 1, so anything rendered outside a `Canvas` — the SVG export, a
+ * test — measures in plain user space.
+ */
+const ScaleContext = React.createContext(1);
+
+export const useCanvasScale = () => React.useContext(ScaleContext);
+
 const MIN_SCALE = 0.08;
 const MAX_SCALE = 2;
 /** Breathing room around the framed content, in screen pixels. */
@@ -224,7 +246,9 @@ export function Canvas({
 				}}
 			>
 				<Grid bounds={bounds} />
-				{children}
+				<ScaleContext.Provider value={view.scale}>
+					{children}
+				</ScaleContext.Provider>
 			</div>
 
 			<Toolbar

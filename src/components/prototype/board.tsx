@@ -4,7 +4,7 @@ import type * as React from "react";
 import { Mono } from "#/components/design/demo.tsx";
 import { Shell } from "#/components/shell.tsx";
 import { VERSIONS, VIEWPORTS } from "#/config/flow-board.tsx";
-import type { Rect } from "./canvas.tsx";
+import { type Rect, useCanvasScale } from "./canvas.tsx";
 import { type Cubic, interrupt, labelBox } from "./curve.ts";
 import { type ChromeName, Device } from "./device.tsx";
 
@@ -61,7 +61,32 @@ export type Screenshot = {
 	render: () => React.ReactNode;
 };
 
-/** A group of frames, laid out as one column and headed by its name. */
+/**
+ * A group of frames, laid out as one column and headed by its name.
+ *
+ * ── The order of this array is the board's whole legibility ───────────────
+ *
+ * Groups are placed left to right in the order they are declared, and every
+ * connector is drawn between wherever the two frames landed. **So the array is
+ * not a list, it is the journey**: put the groups in the order a reader walks
+ * them and the transitions become short hops between neighbours; put them in the
+ * order they were written and the same transitions become long diagonals across
+ * the whole plane, crossing every group in between.
+ *
+ * That is not a matter of taste and it is easy to lose without noticing, because
+ * each group looks fine on its own. The board reports it — `orderReport` below
+ * names every transition that runs backwards or skips a group — and the report
+ * is the invitation rather than a rule: a backward connector is sometimes
+ * correct (a screen that returns to the library) and only the app knows which.
+ *
+ * ── One group is one step, not one screen ────────────────────────────────
+ *
+ * A group holding two unrelated things is a group nothing can be ordered
+ * against. `Elsewhere`, `Misc` and `Other` are the names this goes wrong under:
+ * they collect what nobody placed, they sit at the end, and every flow into them
+ * crosses the board. If a frame does not belong to a step, that is usually a
+ * step nobody has named yet.
+ */
 export type Column = { group: string; screens: Screenshot[] };
 
 /**
@@ -124,12 +149,27 @@ const LABEL_HEIGHT = 30;
 const LABEL_SIZE = 17;
 const LABEL_ROOM = 28;
 
-/** The one stroke on the plane, shared by both halves of every connector. */
-const STROKE = {
-	fill: "none",
-	stroke: "var(--muted-foreground)",
-	strokeWidth: 2,
-} as const;
+/**
+ * The one stroke on the plane, shared by both halves of every connector.
+ *
+ * **Its width is divided by the zoom, and without that the lines are gone.** The
+ * canvas is one CSS transform, so 2 px is 2 px at 100 % and a sixth of a pixel at
+ * the zoom the board opens on — which is what *the connectors are illegible*
+ * turned out to mean. It is invisible while writing this: at 100 %, where a
+ * component is judged, it is correct.
+ *
+ * `useCanvasScale` rather than `vector-effect: non-scaling-stroke`, because that
+ * property fixes the line and not the arrowhead: a marker is sized in
+ * stroke-width units of user space, so it would keep shrinking and every
+ * connector would arrive nowhere.
+ */
+function stroke(scale: number) {
+	return {
+		fill: "none",
+		stroke: "var(--muted-foreground)",
+		strokeWidth: 2 / scale,
+	} as const;
+}
 /** The gap has to hold a connector and its label, so it is wider than it looks. */
 const COLUMN_GAP = 200;
 const ROW_GAP = 72;
@@ -399,6 +439,38 @@ export function Frames({ layout }: { layout: Layout }) {
 }
 
 /**
+ * Which transitions the column order makes long, named one by one.
+ *
+ * **An invitation and not a rule**, because a backward connector is often right:
+ * saving returns to the library, cancelling returns to where it started, and a
+ * board that refused those would be refusing the product. What it can say is
+ * which ones they are, so the answer is a decision rather than a default.
+ *
+ * `skips` counts a transition that jumps more than one group forward. Those are
+ * the long diagonals: not wrong either, but each one is a step the order could
+ * have made adjacent.
+ *
+ * It is exported so a route can show it, and it is pure so a test can hold the
+ * board to it.
+ */
+export function orderReport(layout: Layout) {
+	const column = new Map(layout.frames.map((f) => [f.id, f.column]));
+
+	const backwards: Flow[] = [];
+	const skips: Flow[] = [];
+
+	for (const flow of layout.flows) {
+		const from = column.get(flow.from);
+		const to = column.get(flow.to);
+		if (from === undefined || to === undefined) continue;
+		if (to < from) backwards.push(flow);
+		else if (to - from > 1) skips.push(flow);
+	}
+
+	return { backwards, skips, total: layout.flows.length };
+}
+
+/**
  * The connectors.
  *
  * They are the only strokes on the page, and that is deliberate rather than an
@@ -407,6 +479,7 @@ export function Frames({ layout }: { layout: Layout }) {
  */
 export function Flows({ layout }: { layout: Layout }) {
 	const byId = new Map(layout.frames.map((f) => [f.id, f]));
+	const STROKE = stroke(useCanvasScale());
 
 	/*
 	 * The geometry, resolved once for both passes below.
