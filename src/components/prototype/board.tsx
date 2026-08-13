@@ -167,7 +167,10 @@ function stroke(scale: number) {
 	return {
 		fill: "none",
 		stroke: "var(--muted-foreground)",
-		strokeWidth: 2 / scale,
+		/* 1.5 and not 2. At the zoom the whole board fits in, sixty-eight
+		   connectors at 2 px is more ink than the frames have — the plane read as a
+		   drawing of lines with screens behind it. */
+		strokeWidth: 1.5 / scale,
 	} as const;
 }
 /** The gap has to hold a connector and its label, so it is wider than it looks. */
@@ -592,6 +595,29 @@ export function Flows({ layout }: { layout: Layout }) {
  * inside a column, and the loop back up — which is the game's six-attempt cycle
  * and therefore has to be drawable, not avoided.
  */
+/**
+ * How far a sideways connector's control points push out, and it is capped.
+ *
+ * **Half the distance was the rule and it is what made a long connector
+ * unreadable.** A transition spanning ten columns got control points five
+ * thousand units out, so the curve left its frame horizontally, ran flat across
+ * the entire board at that height, and turned in at the far end — a shape that
+ * crosses every group in between at exactly the height the frames are at.
+ * Twenty of those on one plane is the screenshot nobody could read.
+ *
+ * Capped, the curve leaves horizontally, commits to the diagonal early and holds
+ * it. It still crosses the board, but at a slope: it is visibly *going
+ * somewhere*, and two of them running to different places separate instead of
+ * lying on top of each other.
+ *
+ * 90 is the floor because a neighbouring column is 200 apart and a curve needs
+ * enough push to leave and enter square. 260 is the ceiling because it is a
+ * little over one column gap — past that the flat part starts again.
+ */
+function sideways(distance: number) {
+	return Math.min(260, Math.max(90, distance / 2));
+}
+
 function connector(a: Rect, b: Rect): { cubic: Cubic; t: number } {
 	const am = { x: a.x + a.width / 2, y: a.y + a.height / 2 };
 	const bm = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
@@ -607,7 +633,7 @@ function connector(a: Rect, b: Rect): { cubic: Cubic; t: number } {
 		// Forward: out of the right edge, into the left one.
 		p0 = { x: a.x + a.width, y: am.y };
 		p3 = { x: b.x, y: bm.y };
-		const reach = Math.max(90, (p3.x - p0.x) / 2);
+		const reach = sideways(p3.x - p0.x);
 		p1 = { x: p0.x + reach, y: p0.y };
 		p2 = { x: p3.x - reach, y: p3.y };
 	} else if (!sameColumn) {
@@ -615,7 +641,7 @@ function connector(a: Rect, b: Rect): { cubic: Cubic; t: number } {
 		// nearest the one you came from is what makes the direction readable.
 		p0 = { x: a.x, y: am.y };
 		p3 = { x: b.x + b.width, y: bm.y };
-		const reach = Math.max(90, (p0.x - p3.x) / 2);
+		const reach = sideways(p0.x - p3.x);
 		p1 = { x: p0.x - reach, y: p0.y };
 		p2 = { x: p3.x + reach, y: p3.y };
 	} else if (bm.y > am.y) {
