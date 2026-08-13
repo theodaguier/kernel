@@ -109,6 +109,48 @@ export function FieldDoc() {
 			</Demo>
 
 			<Demo
+				title="Required"
+				note="the marker on the label, the attribute on the control"
+				stack
+				footer={
+					<>
+						They are two different things and a form needs both.{" "}
+						<code>required</code> on the input is what the browser validates and
+						what a screen reader announces; the asterisk is a sighted reader's
+						convention with no semantics, so it is <code>aria-hidden</code> —
+						announcing "star" after an announcement that already happened is
+						noise. <code>FieldLabel required</code> marks, it never enforces.
+						<br />
+						<br />
+						Mark the minority. Asterisking every field is right when most of a
+						form is optional and wrong when most of it is required, where thirty
+						markers down a column say only that somebody automated a decision —
+						there, mark the optional ones in words instead:{" "}
+						<em>Middle name (optional)</em>. That needs no prop, which is why
+						there is none: it is a word inside the label's own text.
+					</>
+				}
+			>
+				<Narrow>
+					<FieldGroup>
+						<Field>
+							<FieldLabel required htmlFor="f-r1">
+								Household
+							</FieldLabel>
+							<Input id="f-r1" required placeholder="The kitchen" />
+							<FieldDescription>
+								What somebody sees when you invite them.
+							</FieldDescription>
+						</Field>
+						<Field>
+							<FieldLabel htmlFor="f-r2">Nickname (optional)</FieldLabel>
+							<Input id="f-r2" />
+						</Field>
+					</FieldGroup>
+				</Narrow>
+			</Demo>
+
+			<Demo
 				title="Invalid"
 				note="data-invalid on Field, aria-invalid on the control"
 				stack
