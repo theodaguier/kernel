@@ -132,6 +132,46 @@ product wants at its own weight belongs in the component using the primitive, no
 
 ---
 
+## Destructive actions
+
+A destructive action is one a reader cannot walk back, and the system has two marks for it, not one.
+**Which mark is not a question of how red.** It is a question of whether the action is about to
+happen or merely being reached for.
+
+- **`destructive`** — a filled red pill. The *confirmation*, where the action is one tap from landing
+  and the colour is the last warning. A screen carries one of these at most.
+- **`ghost-destructive`** — a red label on a transparent ground. The *trigger*, the thing a
+  destructive verb looks like in a list row or as a trailing control, the one that opens the
+  confirmation. iOS puts the text in red and leaves the row neutral; this is the same.
+
+A destructive verb that goes straight through with no confirmation takes `destructive`; one that
+opens a confirmation takes `ghost-destructive`. The mistake both exist to prevent is the unmarked
+case — a "Remove" beside a member, or a "Leave this household" at the foot of a screen, drawn as a
+neutral control because nobody chose a variant. That is invisible when it happens: a red label
+renders neutral, nothing overlaps, nothing overflows, nothing errors, and the hazard is simply gone
+from the page. The native primitives (`ListRow`, `NativeButton`, `MenuItem`) carry the same intent
+as a boolean `destructive`, and an alert action carries it as `role="destructive"`.
+
+Hence a command, of the same shape as `check:icons`:
+
+```
+bun run check:destructive
+```
+
+The vocabulary is deliberately narrow — `remove`, `delete`, `leave`, `withdraw`, `discard`,
+`abandon`, `forget`, `sign out`, `erase`, `revoke`, and their close kin — and lives in the check
+rather than in this document. Verbs that are destructive *sometimes* (`reset`, `clear`, `close`) are
+out, because flagging them cries wolf more than it catches an omission. A label that matches the
+vocabulary but is not destructive in context — a "leave it running" that keeps something alive — is
+silenced with a `check-destructive:ignore` comment on the line or the one above it.
+
+The check reads the label, not the handler, because the handler is a variable and the label is
+usually a literal. That is its honest limit: a label or a variant passed in dynamically is out of
+reach, and the rule has to travel with those by review. What it catches reliably is the literal verb
+that should have worn a mark and does not — the case that would otherwise never be reported.
+
+---
+
 ## <The rule that decides this product's route structure>
 
 Every product has one constraint that settles how its routes are cut, and it is worth finding before

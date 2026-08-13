@@ -38,6 +38,7 @@
     "docs/stack.md",
     "kernel.json",
     "scripts/check-icons.ts",
+    "scripts/check-destructive.ts",
     "scripts/kernel-sync.ts",
     "scripts/monorepo.ts",
     "scripts/predev.ts",

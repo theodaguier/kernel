@@ -43,6 +43,27 @@ const buttonVariants = cva(
 					"bg-glass-control text-foreground backdrop-blur-overlay hover:bg-control-hover",
 				ghost:
 					"hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
+				/*
+				 * The discrete destructive, as opposed to the committed one above.
+				 *
+				 * `destructive` is a filled red pill — the final confirmation, where the
+				 * action is one tap from happening and the colour is the last warning. A
+				 * screen carries one of these at most.
+				 *
+				 * `ghost-destructive` is a red label on a transparent ground — the
+				 * *trigger* that leads to that confirmation. It is what a destructive
+				 * verb looks like in a list row, a trailing control, or anywhere a filled
+				 * pill would ask to be pressed rather than warn. iOS puts the text in red
+				 * and leaves the row neutral; this is the same, and it exists because
+				 * `destructive` used in its place reads as a call to action rather than a
+				 * hazard.
+				 *
+				 * A destructive verb that goes straight through with no confirmation takes
+				 * `destructive`; one that opens one takes `ghost-destructive`. See the
+				 * Destructive actions note in `docs/guidelines.md`.
+				 */
+				"ghost-destructive":
+					"text-destructive hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20",
 				link: "text-primary underline-offset-4 hover:underline",
 			},
 			size: {
