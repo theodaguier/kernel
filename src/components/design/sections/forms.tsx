@@ -122,12 +122,15 @@ export function FieldDoc() {
 						noise. <code>FieldLabel required</code> marks, it never enforces.
 						<br />
 						<br />
-						Mark the minority. Asterisking every field is right when most of a
-						form is optional and wrong when most of it is required, where thirty
-						markers down a column say only that somebody automated a decision —
-						there, mark the optional ones in words instead:{" "}
-						<em>Middle name (optional)</em>. That needs no prop, which is why
-						there is none: it is a word inside the label's own text.
+						Two conventions, and an app picks one.{" "}
+						<b>Mark every required field</b>, which is what most people expect
+						and what makes requiredness answerable without reading a preamble.
+						Or <b>mark the minority</b>: where nearly every field is required,
+						asterisk the handful that are not, in words —{" "}
+						<em>Middle name (optional)</em>. The kernel ships the marker and
+						does not choose; the app says which it follows in its own{" "}
+						<code>docs/ux.md</code>. There is no <code>optional</code> prop
+						either way — that half is a word inside the label's own text.
 					</>
 				}
 			>

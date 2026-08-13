@@ -121,16 +121,20 @@ function FieldContent({ className, ...props }: React.ComponentProps<"div">) {
  * with no `required` attribute is a form that lies, and nothing here can catch
  * it: the label does not know what control it names.
  *
- * ── Mark the minority, whichever it is ───────────────────────────────────
+ * ── Two conventions, and an app picks one ────────────────────────────────
  *
- * Marking every required field is right when most of a form is optional, and
- * wrong when most of it is required — thirty asterisks down a column say nothing
- * except that somebody automated a decision. The convention there is to mark the
- * optional ones instead, in words: `Middle name (optional)`.
+ * **Mark every required field**, which is what most people expect and what makes
+ * requiredness answerable without reading a preamble. Or **mark the minority**:
+ * where nearly every field is required, asterisk the handful that are not — in
+ * words, `Middle name (optional)` — on the argument that thirty markers down a
+ * column say little.
  *
- * This component gives you the first. The second needs no component, which is
- * the reason there is no `optional` prop: it is a word inside the label's own
- * text, and a prop for it would be a second way to write a string.
+ * The kernel does not choose. It ships the marker, and an app's own `docs/ux.md`
+ * says which convention it follows — a component that enforced one would be the
+ * kernel deciding a thing it cannot see the forms for.
+ *
+ * There is no `optional` prop either way: that half is a word inside the label's
+ * own text, and a prop for it would be a second way to write a string.
  *
  * ── Red, and it is `--danger` ────────────────────────────────────────────
  *
