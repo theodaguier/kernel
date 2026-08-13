@@ -120,14 +120,15 @@ absence of a choice, delegating to `prefers-color-scheme`.
   chose light from seeing a dark frame while React hydrates.
 - Dark carries no attribute, so the default arrives with the first byte of HTML.
 
-Both controls write to that same key, through the same hook: the catalog's two switches in the sidebar
+Both controls write to that same key, through the same hook: the catalog's segmented group in the sidebar
 footer, and the flow board's radio group in its settings menu. They can never disagree about the
 theme, because there is only one place the theme is kept. The data model board carries no control of
 its own and reads whatever the other two left.
 
-The catalog uses two switches (dark theme, follow the system) and the board a radio group of three.
-The difference is deliberate: a switch that disables another is legible in a footer you are looking
-at; in a dropdown that closes when you pick, a radio group says the same thing in one control.
+Both carry three states in one control — light, dark, system — because `system` is a peer of the
+other two and not a modifier bolted on beside them. A switch that disables another was legible in a
+footer you are looking at; in a dropdown that closes when you pick, a radio group says the same thing
+in one control, and the footer now matches it.
 
 ---
 

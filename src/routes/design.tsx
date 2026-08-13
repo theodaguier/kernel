@@ -107,7 +107,6 @@ import {
 	CommandList,
 } from "#/components/ui/command.tsx";
 import { Kbd, KbdGroup } from "#/components/ui/kbd.tsx";
-import { Label } from "#/components/ui/label.tsx";
 import {
 	Sidebar,
 	SidebarContent,
@@ -123,9 +122,9 @@ import {
 	SidebarProvider,
 } from "#/components/ui/sidebar.tsx";
 import { Toaster } from "#/components/ui/sonner.tsx";
-import { Switch } from "#/components/ui/switch.tsx";
+import { ToggleGroup, ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import { PRODUCT } from "#/config/design-catalog.tsx";
-import { useTheme } from "#/lib/use-theme.ts";
+import { type ThemeSetting, useTheme } from "#/lib/use-theme.ts";
 
 /**
  * The documentation.
@@ -445,7 +444,7 @@ function CatalogSidebar({
 	current: string;
 	onSearch: () => void;
 }) {
-	const { setting, resolved, setSetting } = useTheme();
+	const { setting, setSetting } = useTheme();
 
 	return (
 		<Sidebar>
@@ -542,34 +541,34 @@ function CatalogSidebar({
 				))}
 			</SidebarContent>
 
-			{/* The theme toggle uses the kit's real Switch: the demo and the control
-			    are one object, which is the shortest way to prove it works. The label
-			    is the kit's `Label` too.
-
-			    `htmlFor` rather than `aria-labelledby`: `button` is one of HTML's
-			    labelable elements, same as `input` and `select`. Radix's Switch
-			    renders a `<button role="switch">`, so a label genuinely associates
-			    with it — and the text becomes clickable, which `aria-labelledby` does
-			    not give. */}
+			{/* The theme is one control, not two that disable each other. `system` is
+			    not a modifier bolted on beside the light/dark choice: it is a peer of
+			    the other two — the absence of a choice, delegating to
+			    `prefers-color-scheme` — and a segmented group says that in one object
+			    instead of a pair of switches that have to explain their coupling. */}
 			<SidebarFooter className="gap-0 p-3">
-				<div className="overflow-hidden rounded-md bg-surface-raised">
-					<div className="flex h-11 items-center justify-between gap-3 px-3">
-						<Label htmlFor="th-dark">Dark theme</Label>
-						<Switch
-							id="th-dark"
-							checked={resolved === "dark"}
-							disabled={setting === "system"}
-							onCheckedChange={(on) => setSetting(on ? "dark" : "light")}
-						/>
-					</div>
-					<div className="flex h-11 items-center justify-between gap-3 px-3 shadow-[inset_0_1px_0_var(--separator)]">
-						<Label htmlFor="th-system">Follow the system</Label>
-						<Switch
-							id="th-system"
-							checked={setting === "system"}
-							onCheckedChange={(on) => setSetting(on ? "system" : resolved)}
-						/>
-					</div>
+				<div className="rounded-md bg-surface-raised p-2">
+					<ToggleGroup
+						type="single"
+						value={setting}
+						onValueChange={(next) => {
+							if (next) setSetting(next as ThemeSetting);
+						}}
+						variant="outline"
+						size="sm"
+						spacing={0}
+						className="w-full"
+					>
+						<ToggleGroupItem value="light" className="flex-1">
+							Light
+						</ToggleGroupItem>
+						<ToggleGroupItem value="dark" className="flex-1">
+							Dark
+						</ToggleGroupItem>
+						<ToggleGroupItem value="system" className="flex-1">
+							System
+						</ToggleGroupItem>
+					</ToggleGroup>
 				</div>
 			</SidebarFooter>
 		</Sidebar>

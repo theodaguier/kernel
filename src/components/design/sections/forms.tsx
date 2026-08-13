@@ -197,11 +197,12 @@ export function SwitchDoc() {
 			name="Switch"
 			usage={
 				<>
-					The two toggles on the sign-in screen, the product's only settings
-					screen: <b>dark theme</b> and <b>follow the system</b>, the second
-					disabling the first. The ones in this page's sidebar are the same
-					components — the demo and the control are one object, which is the
-					shortest way to prove it works.
+					The product's only settings screen carries three states in one control
+					— <b>light</b>, <b>dark</b>, <b>system</b> — and not a pair of
+					switches where one disables the other, because <b>system</b> is a peer
+					of the other two and not a modifier of them. The ones in this page's
+					sidebar are the same components — the demo and the control are one
+					object, which is the shortest way to prove it works.
 				</>
 			}
 		>
