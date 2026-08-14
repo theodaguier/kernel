@@ -97,7 +97,11 @@ const ACTIONS = {
 	ContextMenuItem: /variant="destructive"/,
 	MenubarItem: /variant="destructive"/,
 	ListRow: /(?:^|\s)destructive(?:\s*=|\s|\/?>)/,
-	NativeButton: /(?:^|\s)destructive(?:\s*=|\s|\/?>)/,
+	/* A boolean, or the register a native button names its three grounds with —
+	   `register="destructive"` is the standalone destructive action drawn as the
+	   platform draws it, alone in its section. */
+	NativeButton:
+		/(?:^|\s)destructive(?:\s*=|\s|\/?>)|register="destructive"/,
 	MenuItem: /(?:^|\s)destructive(?:\s*=|\s|\/?>)/,
 	AlertAction: /role="destructive"/,
 } satisfies Record<string, RegExp>;
