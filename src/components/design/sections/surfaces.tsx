@@ -380,6 +380,33 @@ export function EmptyDoc() {
 					</Empty>
 				</Narrow>
 			</Demo>
+
+			{/* The two alignments sit next to each other because the choice between
+			    them is the only decision this primitive asks for, and it is not one
+			    you can make from a single specimen: `start` looks unfinished until
+			    you see it under the list it replaces, and `center` looks correct
+			    until you see it holding a corner of a screen that has content above
+			    it. */}
+			<Demo
+				title="Centred, for an empty state that is the whole screen"
+				plain
+				stack
+			>
+				<Narrow>
+					<Empty align="center" className="min-h-64 bg-surface">
+						<EmptyHeader>
+							<EmptyMedia variant="icon">
+								<MusicNotes weight="fill" />
+							</EmptyMedia>
+							<EmptyTitle>Nothing here yet</EmptyTitle>
+							<EmptyDescription>
+								There is nothing above this to line up with, so it sits in the
+								middle of the room.
+							</EmptyDescription>
+						</EmptyHeader>
+					</Empty>
+				</Narrow>
+			</Demo>
 		</Doc>
 	);
 }
