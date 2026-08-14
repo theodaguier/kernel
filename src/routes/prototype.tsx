@@ -11,6 +11,7 @@ import {
 	Frames,
 	frameRect,
 	layoutFor,
+	orderReport,
 	VERSION_IDS,
 	VERSIONS,
 	VIEWPORTS,
@@ -174,6 +175,33 @@ function Board() {
 			setExporting(false);
 		}
 	}
+
+	/*
+	 * The column order, checked and printed once in development.
+	 *
+	 * **A console line and not a badge on the plane.** It is a note to whoever
+	 * writes the board, not information about the product, and a board carrying a
+	 * warning about itself is a board somebody screenshots with the warning in it.
+	 *
+	 * It fires only when there is something to say, so a board in journey order is
+	 * silent — which is what makes the line worth reading when it appears.
+	 */
+	React.useEffect(() => {
+		if (!import.meta.env.DEV) return;
+		const { backwards, skips, total } = orderReport(layout);
+		if (backwards.length === 0 && skips.length === 0) return;
+		console.info(
+			`Flow board: ${backwards.length} of ${total} transitions run backwards and ` +
+				`${skips.length} skip a group. Both are sometimes right — a screen that ` +
+				`returns to the library goes backwards on purpose — but a long diagonal ` +
+				`is usually a group in the wrong place. Order the columns the way the ` +
+				`journey is walked.\n` +
+				[...backwards, ...skips]
+					.slice(0, 12)
+					.map((f) => `  ${f.from} → ${f.to}  (${f.label})`)
+					.join("\n"),
+		);
+	}, [layout]);
 
 	if (!mounted) return null;
 

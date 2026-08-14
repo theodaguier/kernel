@@ -106,10 +106,54 @@ function FieldContent({ className, ...props }: React.ComponentProps<"div">) {
 	);
 }
 
+/**
+ * The label, and the one place a required field is marked.
+ *
+ * ── The asterisk is on the label and `required` is on the control ─────────
+ *
+ * They are two different things and a form needs both. `required` on the input
+ * is what the browser validates and what a screen reader announces; the asterisk
+ * is a sighted reader's convention and carries no semantics at all — which is
+ * why it is `aria-hidden`. Announcing "star" after every required label is noise
+ * on top of an announcement that already happened.
+ *
+ * So this prop marks, it does not enforce. A `FieldLabel required` over an input
+ * with no `required` attribute is a form that lies, and nothing here can catch
+ * it: the label does not know what control it names.
+ *
+ * ── Two conventions, and an app picks one ────────────────────────────────
+ *
+ * **Mark every required field**, which is what most people expect and what makes
+ * requiredness answerable without reading a preamble. Or **mark the minority**:
+ * where nearly every field is required, asterisk the handful that are not — in
+ * words, `Middle name (optional)` — on the argument that thirty markers down a
+ * column say little.
+ *
+ * The kernel does not choose. It ships the marker, and an app's own `docs/ux.md`
+ * says which convention it follows — a component that enforced one would be the
+ * kernel deciding a thing it cannot see the forms for.
+ *
+ * There is no `optional` prop either way: that half is a word inside the label's
+ * own text, and a prop for it would be a second way to write a string.
+ *
+ * ── Red, and it is `--danger` ────────────────────────────────────────────
+ *
+ * The only role in the palette that means *pay attention to this*, and the same
+ * one `FieldError` uses below — a required marker in a colour that is not the
+ * error colour would be a second alarm nobody has been taught.
+ */
 function FieldLabel({
 	className,
+	required = false,
+	children,
 	...props
-}: React.ComponentProps<typeof Label>) {
+}: React.ComponentProps<typeof Label> & {
+	/**
+	 * Draws the marker. **It does not make the field required** — put `required`
+	 * on the control for that.
+	 */
+	required?: boolean;
+}) {
 	return (
 		<Label
 			data-slot="field-label"
@@ -120,7 +164,17 @@ function FieldLabel({
 				className,
 			)}
 			{...props}
-		/>
+		>
+			{children}
+			{required && (
+				/* Not in the `gap-2` flow: an asterisk a full gap away from its word
+				   reads as a footnote marker for the line rather than as part of the
+				   label. `-ml-1` pulls it back to sit against the last letter. */
+				<span aria-hidden className="-ml-1 text-danger">
+					*
+				</span>
+			)}
+		</Label>
 	);
 }
 

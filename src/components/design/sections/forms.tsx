@@ -109,6 +109,51 @@ export function FieldDoc() {
 			</Demo>
 
 			<Demo
+				title="Required"
+				note="the marker on the label, the attribute on the control"
+				stack
+				footer={
+					<>
+						They are two different things and a form needs both.{" "}
+						<code>required</code> on the input is what the browser validates and
+						what a screen reader announces; the asterisk is a sighted reader's
+						convention with no semantics, so it is <code>aria-hidden</code> —
+						announcing "star" after an announcement that already happened is
+						noise. <code>FieldLabel required</code> marks, it never enforces.
+						<br />
+						<br />
+						Two conventions, and an app picks one.{" "}
+						<b>Mark every required field</b>, which is what most people expect
+						and what makes requiredness answerable without reading a preamble.
+						Or <b>mark the minority</b>: where nearly every field is required,
+						asterisk the handful that are not, in words —{" "}
+						<em>Middle name (optional)</em>. The kernel ships the marker and
+						does not choose; the app says which it follows in its own{" "}
+						<code>docs/ux.md</code>. There is no <code>optional</code> prop
+						either way — that half is a word inside the label's own text.
+					</>
+				}
+			>
+				<Narrow>
+					<FieldGroup>
+						<Field>
+							<FieldLabel required htmlFor="f-r1">
+								Household
+							</FieldLabel>
+							<Input id="f-r1" required placeholder="The kitchen" />
+							<FieldDescription>
+								What somebody sees when you invite them.
+							</FieldDescription>
+						</Field>
+						<Field>
+							<FieldLabel htmlFor="f-r2">Nickname (optional)</FieldLabel>
+							<Input id="f-r2" />
+						</Field>
+					</FieldGroup>
+				</Narrow>
+			</Demo>
+
+			<Demo
 				title="Invalid"
 				note="data-invalid on Field, aria-invalid on the control"
 				stack

@@ -1,4 +1,4 @@
-import { Mono } from "#/components/design/demo.tsx";
+import { Caption } from "#/components/design/demo.tsx";
 import { COLUMNS, EXTERNALS } from "#/config/schema-board.ts";
 import { cn } from "#/lib/utils.ts";
 import type { Rect } from "../prototype/canvas.tsx";
@@ -386,7 +386,7 @@ function TableCard({ node, table }: { node: Node; table: Table }) {
 				   whose measured height differs from the computed one by a pixel does
 				   not show it as a gap in the middle. */
 				<div className="mt-auto bg-surface-raised px-6 pt-4 pb-4">
-					<Mono>Indexes</Mono>
+					<Caption>Indexes</Caption>
 					{table.indexes.map((index) => (
 						<div
 							key={index.name}
@@ -437,7 +437,7 @@ function ExternalCard({
 					<span className="font-mono text-[1.375rem] text-foreground leading-none">
 						{name}
 					</span>
-					<Mono>Convex component</Mono>
+					<Caption>Convex component</Caption>
 				</div>
 				<p className="mt-3 text-[0.9375rem] text-muted-foreground leading-[1.4]">
 					{purpose}

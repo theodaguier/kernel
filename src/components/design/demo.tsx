@@ -12,10 +12,9 @@ import { cn } from "#/lib/utils.ts";
  * spot where it is meant to be read.
  *
  * What separates scaffolding from product is therefore not a frame but a
- * register: navigation and group headings are monospace, and nothing wearing
- * that register is up for judgement. Block titles are the kit's `Label` with
- * their own typography — they belong to what you look at, not to what comments
- * on it.
+ * label: annotations wear the kit's own `text-xs font-medium` register, and
+ * block titles are the kit's `Label` with their own typography — they belong to
+ * what you look at, not to what comments on it.
  *
  * There is deliberately no code block under the previews. The point of the page
  * is to look, not to copy — and a source listing next to a live component is a
@@ -23,19 +22,24 @@ import { cn } from "#/lib/utils.ts";
  */
 
 /**
- * The annotation register.
+ * The annotation label.
  *
- * It dresses raw text — the board name, the sidebar group headings — and never a
- * component from the kit. A component carries its own typography; dressing it in
- * this one would amount to building a `<span>` in disguise.
+ * It dresses raw text — a token name, a column heading, a specimen's caption —
+ * and never a component from the kit. A component carries its own typography;
+ * dressing it in this one would amount to building a `<span>` in disguise.
+ *
+ * shadcn's own register, not a monospace one: `text-xs font-medium` is what the
+ * kit's labels (`SidebarGroupLabel`, table heads) use, so the catalog's
+ * annotations read in the same voice as the chrome around them. A monospace
+ * scaffolding register was tried and dropped: it spread to nine inline copies
+ * across the sidebar at four different sizes, and a register nobody applies
+ * consistently documents nothing. Monospace survives only for things a reader
+ * copies back verbatim — see `Ident` on the technical pages.
  */
-export function Mono({ className, ...props }: React.ComponentProps<"span">) {
+export function Caption({ className, ...props }: React.ComponentProps<"span">) {
 	return (
 		<span
-			className={cn(
-				"font-mono text-[0.625rem] uppercase tracking-[0.09em] text-muted-foreground",
-				className,
-			)}
+			className={cn("text-xs font-medium text-muted-foreground", className)}
 			{...props}
 		/>
 	);
@@ -178,7 +182,7 @@ export function Demo({
  * table, and Tailwind cannot generate an arbitrary class built at runtime.
  *
  * No lines, here as everywhere: what separates the header from the rows is the
- * monospace register and a little room, never a rule.
+ * label register and a little room, never a rule.
  */
 export function SpecTable({
 	cols,
@@ -196,7 +200,7 @@ export function SpecTable({
 				style={{ gridTemplateColumns: cols }}
 			>
 				{headers.map((e) => (
-					<Mono key={e}>{e}</Mono>
+					<Caption key={e}>{e}</Caption>
 				))}
 			</div>
 			{children}
