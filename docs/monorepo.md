@@ -102,6 +102,25 @@ Until a workspace exists, `turbo run typecheck` finds nothing and returns immedi
 pipeline does not change shape on the day the migration runs; it changes on the day the
 second application lands.
 
+### The root project excludes `apps/` and `packages/`, and it always did
+
+`tsconfig.json` includes `**/*` because it is the web app's project and, before the
+migration, everything under the root was the web app. It is not after, so it carries an
+`exclude` for both directories permanently — the cost before the migration is nil, since
+neither exists.
+
+Getting this wrong does not look like a configuration mistake, which is why it is written
+down. The first workspace to land was an Expo app; the root project compiled its files under
+the web app's settings and reported that a React Native `View` has no `className`, that its
+`@/…` paths resolve to nothing, and that `vite/client` was missing — **eighteen errors, none
+of them real, in files that typecheck cleanly under their own project one directory down.**
+Every one of them invites a fix in the workspace, and every such fix would be wrong.
+
+Two things that make it worse than a normal misconfiguration: the workspace is *also*
+checked correctly by `turbo run typecheck` in the same command, so the same file passes and
+fails in one run; and the root project is kernel-owned, so an app that diagnoses this
+correctly still cannot fix it — which is the case this paragraph exists to prevent.
+
 ---
 
 ## What the second application takes from this repository

@@ -1,5 +1,16 @@
 {
   "include": ["**/*.ts", "**/*.tsx"],
+  /* This project is the web app, and the glob above does not know that.
+     `scripts/monorepo.ts` writes `apps/` and `packages/`, and every workspace in
+     them has its own tsconfig, its own React and — for an Expo app — a lib with
+     no DOM in it. Without this, `bun run typecheck` compiles those files under
+     the settings below and reports errors that are entirely its own doing: a
+     React Native `View` has no `className`, `vite/client` is not its ambient
+     type, and the workspace's own `paths` are never read.
+     It costs nothing before the migration, since neither directory exists.
+     `turbo run typecheck` is what checks the workspaces, each under its own
+     project. See docs/monorepo.md. */
+  "exclude": ["node_modules", "dist", "apps", "packages"],
   "compilerOptions": {
     "target": "ES2022",
     "jsx": "react-jsx",
