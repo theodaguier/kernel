@@ -186,6 +186,24 @@ URL.
 
 ---
 
+## <What this product accepts as an upload>
+
+Delete this section if nothing is ever uploaded. Otherwise it holds four answers, and they are
+answers no boilerplate can supply because each of them costs money or exposure in a way that is
+specific to this product.
+
+| | |
+|---|---|
+| **the formats** | the closed list, and the reason a format that is not on it was left off |
+| **the ceiling** | the largest file accepted, derived from what these readers are connected to rather than from a platform limit |
+| **public or private** | whether a stored file may be served by a bearer URL, or has to go through an `httpAction` that checks the session on every request |
+| **the compression budget** | the longest edge and the quality per kind of image, so three screens cannot disagree |
+
+`docs/uploads.md` is owned by the kernel and holds the mechanism, the traps and the reasoning
+behind each of those four. **What is decided here is only the part that is this product's.**
+
+---
+
 ## Errors
 
 **No silent failure.** A function that cannot do its job throws; it does not return an empty object a

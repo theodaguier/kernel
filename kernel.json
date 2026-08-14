@@ -36,6 +36,7 @@
     "docs/monorepo.md",
     "docs/releasing.md",
     "docs/stack.md",
+    "docs/uploads.md",
     "kernel.json",
     "scripts/check-icons.ts",
     "scripts/check-destructive.ts",

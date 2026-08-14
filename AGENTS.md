@@ -17,6 +17,7 @@ This repository writes its arguments down, and they are not in the code:
 | `docs/stack.md` | what follows from the tools. **Owned by the kernel** — never edited here |
 | `docs/kernel.md` | what the kernel owns, what it seeds, and how an update arrives |
 | `docs/analytics.md` | PostHog: errors from the first visit, analytics behind consent |
+| `docs/uploads.md` | **read it before writing any upload code.** Owned by the kernel |
 | `docs/design-tooling.md` | `/design`, `/prototype` and `/schema` |
 
 Read `CONTEXT.md` before anything else, and use its words. A term absent from its glossary
