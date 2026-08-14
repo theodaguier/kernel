@@ -174,6 +174,7 @@ Each owns exactly one question, and none repeats another.
 | `docs/mobile.md` | whether this product has a native app, and what the two halves share |
 | `docs/monorepo.md` | the day a second application needs a workspace of its own |
 | `docs/analytics.md` | PostHog: error tracking on by default, analytics behind consent |
+| `docs/uploads.md` | accepting a file from outside: what to authorise, compress, verify and sweep |
 | `docs/design-tooling.md` | the three instruments, and the recipes for adding to them |
 | `docs/layout.md` | the column, the grid, the density |
 | `docs/deploying.md` | the pipeline, with this app's real addresses |

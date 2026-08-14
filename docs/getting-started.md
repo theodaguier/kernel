@@ -324,6 +324,7 @@ the body would be measuring how fast the page settles rather than which bundle a
 | `docs/stack.md` | every trap that cost a day to find. Read it before debugging auth |
 | `docs/kernel.md` | what the kernel owns, and how an update arrives |
 | `docs/analytics.md` | PostHog, and the consent decision that is yours to take |
+| `docs/uploads.md` | the day a reader has to send you a file. Read it before writing one |
 | `docs/deploying.md` | the pipeline in full, with this app's real addresses |
 | `docs/design-tooling.md` | `/design`, `/prototype`, `/schema`, and the recipes for adding to them |
 | `CONTEXT.md` | the domain. Read it before writing anything |

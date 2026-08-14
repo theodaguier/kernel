@@ -10,9 +10,10 @@ locally is lost at the next sync and, worse, is lost only for this app. Fix it i
 kernel and sync.
 
 What is this product's own — the route structure it needs, what its rules directory holds,
-what its tests cover — is in `docs/guidelines.md` beside it. One tool has a document of
-its own rather than a section here, because it collects data about people and that
-deserves the room: `docs/analytics.md`, for PostHog. The domain is in `CONTEXT.md`,
+what its tests cover — is in `docs/guidelines.md` beside it. Two subjects have a document of
+their own rather than a section here, both because they handle data that came from outside
+the app and that deserves the room: `docs/analytics.md`, for PostHog, and `docs/uploads.md`,
+for anything a reader sends you as a file. The domain is in `CONTEXT.md`,
 the screens in `docs/ux.md`, the layout in `docs/layout.md`, the three non-shipping routes
 in `docs/design-tooling.md`, the pipeline in `docs/deploying.md`.
 
@@ -35,6 +36,10 @@ The two reasons for the last row are worth telling apart, because only one of th
 about the response. An endpoint returning audio, an image or a CSV is an `httpAction` for
 the first reason; `/version` is one for the second — `curl` has to be able to ask, and
 there is no session to ask it with.
+
+A file **arriving** is none of the four. The bytes go straight from the browser to Convex
+storage and through no function of yours at all, which is why it has a document rather than
+a row: `docs/uploads.md`.
 
 ---
 
