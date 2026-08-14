@@ -1,10 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import type * as React from "react";
 
-import { Mono } from "#/components/design/demo.tsx";
+import { Caption } from "#/components/design/demo.tsx";
 import { Shell } from "#/components/shell.tsx";
 import { VERSIONS, VIEWPORTS } from "#/config/flow-board.tsx";
-import type { Rect } from "./canvas.tsx";
+import { type Rect, useCanvasScale } from "./canvas.tsx";
 import { type Cubic, interrupt, labelBox } from "./curve.ts";
 import { type ChromeName, Device } from "./device.tsx";
 
@@ -61,7 +61,32 @@ export type Screenshot = {
 	render: () => React.ReactNode;
 };
 
-/** A group of frames, laid out as one column and headed by its name. */
+/**
+ * A group of frames, laid out as one column and headed by its name.
+ *
+ * ── The order of this array is the board's whole legibility ───────────────
+ *
+ * Groups are placed left to right in the order they are declared, and every
+ * connector is drawn between wherever the two frames landed. **So the array is
+ * not a list, it is the journey**: put the groups in the order a reader walks
+ * them and the transitions become short hops between neighbours; put them in the
+ * order they were written and the same transitions become long diagonals across
+ * the whole plane, crossing every group in between.
+ *
+ * That is not a matter of taste and it is easy to lose without noticing, because
+ * each group looks fine on its own. The board reports it — `orderReport` below
+ * names every transition that runs backwards or skips a group — and the report
+ * is the invitation rather than a rule: a backward connector is sometimes
+ * correct (a screen that returns to the library) and only the app knows which.
+ *
+ * ── One group is one step, not one screen ────────────────────────────────
+ *
+ * A group holding two unrelated things is a group nothing can be ordered
+ * against. `Elsewhere`, `Misc` and `Other` are the names this goes wrong under:
+ * they collect what nobody placed, they sit at the end, and every flow into them
+ * crosses the board. If a frame does not belong to a step, that is usually a
+ * step nobody has named yet.
+ */
 export type Column = { group: string; screens: Screenshot[] };
 
 /**
@@ -124,17 +149,54 @@ const LABEL_HEIGHT = 30;
 const LABEL_SIZE = 17;
 const LABEL_ROOM = 28;
 
-/** The one stroke on the plane, shared by both halves of every connector. */
-const STROKE = {
-	fill: "none",
-	stroke: "var(--muted-foreground)",
-	strokeWidth: 2,
-} as const;
+/**
+ * The one stroke on the plane, shared by both halves of every connector.
+ *
+ * **Its width is divided by the zoom, and without that the lines are gone.** The
+ * canvas is one CSS transform, so 2 px is 2 px at 100 % and a sixth of a pixel at
+ * the zoom the board opens on — which is what *the connectors are illegible*
+ * turned out to mean. It is invisible while writing this: at 100 %, where a
+ * component is judged, it is correct.
+ *
+ * `useCanvasScale` rather than `vector-effect: non-scaling-stroke`, because that
+ * property fixes the line and not the arrowhead: a marker is sized in
+ * stroke-width units of user space, so it would keep shrinking and every
+ * connector would arrive nowhere.
+ */
+function stroke(scale: number) {
+	return {
+		fill: "none",
+		stroke: "var(--muted-foreground)",
+		/* 1.5 and not 2. At the zoom the whole board fits in, sixty-eight
+		   connectors at 2 px is more ink than the frames have — the plane read as a
+		   drawing of lines with screens behind it. */
+		strokeWidth: 1.5 / scale,
+	} as const;
+}
 /** The gap has to hold a connector and its label, so it is wider than it looks. */
 const COLUMN_GAP = 200;
 const ROW_GAP = 72;
 /** Room above the first row for the group heading. */
 const HEADER_ROOM = 104;
+
+/**
+ * Room under the last row, where connectors that span more than one column run.
+ *
+ * **A connector between neighbours can go straight; one across the board cannot
+ * go anywhere without passing behind a screen.** Every route between two frames
+ * four columns apart crosses the three columns in between at the height the
+ * frames are at, and there is nothing to do about that except leave the rows.
+ *
+ * So a long connector drops into this band, travels it, and climbs back. It
+ * costs the board a strip of height and it buys the one thing the plane was
+ * missing: a line you can follow from end to end without losing it under a
+ * phone.
+ *
+ * Six lanes, because the band has to hold several at once without them lying on
+ * top of each other, and because past six the strip is taller than a row.
+ */
+const LANE_ROOM = 168;
+const LANES = 6;
 
 /**
  * A screen at a fixed size, for a version file to wrap its views in.
@@ -204,6 +266,8 @@ export type Layout = {
 	viewport: ViewportName;
 	frames: PlacedFrame[];
 	headings: { group: string; column: number }[];
+	/** The top of the band the long connectors run in. See `LANE_ROOM`. */
+	laneTop: number;
 	/** The version's own connectors, carried here so `Flows` needs nothing else. */
 	flows: Flow[];
 	bounds: Rect;
@@ -259,7 +323,12 @@ function build(version: BoardVersion, viewport: ViewportName): Layout {
 	const columns = Math.max(...frames.map((f) => f.column)) + 1;
 	const rows = Math.max(...frames.map((f) => f.row)) + 1;
 
+	/* Where the lanes start: under the tallest row, with the band's own margin
+	   before the first one. */
+	const laneTop = (rows - 1) * rowStride + height + 56;
+
 	return {
+		laneTop,
 		version: version.id,
 		viewport,
 		frames,
@@ -269,7 +338,12 @@ function build(version: BoardVersion, viewport: ViewportName): Layout {
 			x: 0,
 			y: -HEADER_ROOM,
 			width: (columns - 1) * columnStride + width,
-			height: (rows - 1) * rowStride + LABEL_HEIGHT + height + HEADER_ROOM,
+			height:
+				(rows - 1) * rowStride +
+				LABEL_HEIGHT +
+				height +
+				HEADER_ROOM +
+				LANE_ROOM,
 		},
 	};
 }
@@ -329,11 +403,11 @@ export function Frames({ layout }: { layout: Layout }) {
 					{/*
 					 * Set large in canvas units rather than in screen ones. Group headings
 					 * are what you read at the zoom where the whole board fits, and 10 px
-					 * of monospace at that scale is three pixels of nothing.
+					 * of label text at that scale is three pixels of nothing.
 					 */}
-					<Mono className="whitespace-nowrap text-[2.5rem] leading-none">
+					<Caption className="whitespace-nowrap text-[2.5rem] leading-none">
 						{group}
-					</Mono>
+					</Caption>
 				</div>
 			))}
 
@@ -361,7 +435,7 @@ export function Frames({ layout }: { layout: Layout }) {
 						onPointerDown={(e) => e.stopPropagation()}
 						className="inline-block rounded-sm transition-colors hover:text-foreground"
 					>
-						<Mono>{f.title}</Mono>
+						<Caption>{f.title}</Caption>
 					</Link>
 					{/*
 					 * No outline. The screen is lifted off the plane with the system's
@@ -399,6 +473,38 @@ export function Frames({ layout }: { layout: Layout }) {
 }
 
 /**
+ * Which transitions the column order makes long, named one by one.
+ *
+ * **An invitation and not a rule**, because a backward connector is often right:
+ * saving returns to the library, cancelling returns to where it started, and a
+ * board that refused those would be refusing the product. What it can say is
+ * which ones they are, so the answer is a decision rather than a default.
+ *
+ * `skips` counts a transition that jumps more than one group forward. Those are
+ * the long diagonals: not wrong either, but each one is a step the order could
+ * have made adjacent.
+ *
+ * It is exported so a route can show it, and it is pure so a test can hold the
+ * board to it.
+ */
+export function orderReport(layout: Layout) {
+	const column = new Map(layout.frames.map((f) => [f.id, f.column]));
+
+	const backwards: Flow[] = [];
+	const skips: Flow[] = [];
+
+	for (const flow of layout.flows) {
+		const from = column.get(flow.from);
+		const to = column.get(flow.to);
+		if (from === undefined || to === undefined) continue;
+		if (to < from) backwards.push(flow);
+		else if (to - from > 1) skips.push(flow);
+	}
+
+	return { backwards, skips, total: layout.flows.length };
+}
+
+/**
  * The connectors.
  *
  * They are the only strokes on the page, and that is deliberate rather than an
@@ -407,6 +513,7 @@ export function Frames({ layout }: { layout: Layout }) {
  */
 export function Flows({ layout }: { layout: Layout }) {
 	const byId = new Map(layout.frames.map((f) => [f.id, f]));
+	const STROKE = stroke(useCanvasScale());
 
 	/*
 	 * The geometry, resolved once for both passes below.
@@ -417,11 +524,29 @@ export function Flows({ layout }: { layout: Layout }) {
 	 * close was a lumpy blob around the word, the shape of the letters plus a join
 	 * at every corner of every glyph.
 	 */
+	/*
+	 * Which connectors go under the board, and in which lane.
+	 *
+	 * More than one column apart, either way. A neighbour is a short hop that
+	 * crosses nothing; anything further crosses every column in between at the
+	 * height its frames are at, and the band under the rows is where it goes
+	 * instead.
+	 *
+	 * Lanes are handed out in declaration order and wrap. Two long connectors in
+	 * the same lane can still overlap — but they overlap in an empty strip rather
+	 * than behind a screen, which is the difference between crowded and lost.
+	 */
+	let taken = 0;
+
 	const drawn = layout.flows.flatMap((flow) => {
 		const from = byId.get(flow.from);
 		const to = byId.get(flow.to);
 		if (!from || !to) return [];
-		const { cubic, t } = connector(frameRect(from), frameRect(to));
+		const far = Math.abs(to.column - from.column) > 1;
+		const lane = far
+			? { y: layout.laneTop + (taken++ % LANES) * (LANE_ROOM / LANES) }
+			: undefined;
+		const { cubic, t } = connector(frameRect(from), frameRect(to), lane);
 		const box = labelBox(flow.label, LABEL_SIZE, LABEL_ROOM);
 		return [
 			{
@@ -519,7 +644,35 @@ export function Flows({ layout }: { layout: Layout }) {
  * inside a column, and the loop back up — which is the game's six-attempt cycle
  * and therefore has to be drawable, not avoided.
  */
-function connector(a: Rect, b: Rect): { cubic: Cubic; t: number } {
+/**
+ * How far a sideways connector's control points push out, and it is capped.
+ *
+ * **Half the distance was the rule and it is what made a long connector
+ * unreadable.** A transition spanning ten columns got control points five
+ * thousand units out, so the curve left its frame horizontally, ran flat across
+ * the entire board at that height, and turned in at the far end — a shape that
+ * crosses every group in between at exactly the height the frames are at.
+ * Twenty of those on one plane is the screenshot nobody could read.
+ *
+ * Capped, the curve leaves horizontally, commits to the diagonal early and holds
+ * it. It still crosses the board, but at a slope: it is visibly *going
+ * somewhere*, and two of them running to different places separate instead of
+ * lying on top of each other.
+ *
+ * 90 is the floor because a neighbouring column is 200 apart and a curve needs
+ * enough push to leave and enter square. 260 is the ceiling because it is a
+ * little over one column gap — past that the flat part starts again.
+ */
+function sideways(distance: number) {
+	return Math.min(260, Math.max(90, distance / 2));
+}
+
+function connector(
+	a: Rect,
+	b: Rect,
+	/** The band under the rows, and which of its lanes this one gets. */
+	lane?: { y: number },
+): { cubic: Cubic; t: number } {
 	const am = { x: a.x + a.width / 2, y: a.y + a.height / 2 };
 	const bm = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 
@@ -530,11 +683,65 @@ function connector(a: Rect, b: Rect): { cubic: Cubic; t: number } {
 
 	const sameColumn = Math.abs(am.x - bm.x) < 1;
 
+	/*
+	 * A long connector leaves the rows entirely.
+	 *
+	 * **Anything spanning more than one column has to pass behind a screen, and
+	 * there is no route through the frames that does not.** Four columns apart is
+	 * three columns of phones in between, at exactly the height the two ends are
+	 * at. So it drops out of the bottom edge, runs its lane under the board, and
+	 * climbs into the bottom edge of the other — visible the whole way, which is
+	 * the only thing that makes a line followable.
+	 *
+	 * Out of the BOTTOM and not the side: a curve leaving sideways and then diving
+	 * has to cross its own column's rows to get down. Straight down is the one
+	 * direction with nothing in it.
+	 */
+	if (lane) {
+		/*
+		 * Down out of the bottom, along the lane, in through the SIDE.
+		 *
+		 * **Coming back up through the bottom edge was the last place the lines
+		 * still crossed the screens.** The band cleared the rows in between, and
+		 * then the ascent climbed the target's own column from underneath — behind
+		 * every frame stacked below it, which for a target on the top row is three
+		 * of them. The route avoided every column but the one it was going to.
+		 *
+		 * Entering at the left edge — the right edge going backwards — puts the
+		 * climb in the gutter beside the column instead of inside it, which is the
+		 * same edge a short connector uses and the reason the direction still reads.
+		 */
+		const forward = bm.x > am.x;
+		p0 = { x: am.x, y: a.y + a.height };
+		p3 = forward ? { x: b.x, y: bm.y } : { x: b.x + b.width, y: bm.y };
+
+		/*
+		 * Solved rather than guessed, after two versions that missed the band.
+		 *
+		 * A cubic's midpoint is `(y0 + 3·c₁ + 3·c₂ + y₃) / 8`. Holding both controls
+		 * at one height `c` and asking for the middle to land on the lane gives
+		 * `c = (lane − (y₀ + y₃) / 8) / 0.75`, which is what this is. Pushing the
+		 * controls *to* the lane leaves the curve at three quarters of the way
+		 * there, which is how the first two attempts ended up bowing through the
+		 * frames instead of under them.
+		 */
+		const belly = (lane.y - (p0.y + p3.y) / 8) / 0.75;
+		p1 = { x: p0.x, y: belly };
+		p2 = {
+			x: forward ? b.x - COLUMN_GAP / 2 : b.x + b.width + COLUMN_GAP / 2,
+			y: belly,
+		};
+
+		/* The label rides the first descent rather than the middle of the lane,
+		   where every long connector's would land on every other one's. */
+		return { cubic: [p0, p1, p2, p3], t: 0.12 };
+	}
+
 	if (!sameColumn && bm.x > am.x) {
 		// Forward: out of the right edge, into the left one.
 		p0 = { x: a.x + a.width, y: am.y };
 		p3 = { x: b.x, y: bm.y };
-		const reach = Math.max(90, (p3.x - p0.x) / 2);
+		const reach = sideways(p3.x - p0.x);
 		p1 = { x: p0.x + reach, y: p0.y };
 		p2 = { x: p3.x - reach, y: p3.y };
 	} else if (!sameColumn) {
@@ -542,7 +749,7 @@ function connector(a: Rect, b: Rect): { cubic: Cubic; t: number } {
 		// nearest the one you came from is what makes the direction readable.
 		p0 = { x: a.x, y: am.y };
 		p3 = { x: b.x + b.width, y: bm.y };
-		const reach = Math.max(90, (p0.x - p3.x) / 2);
+		const reach = sideways(p0.x - p3.x);
 		p1 = { x: p0.x - reach, y: p0.y };
 		p2 = { x: p3.x + reach, y: p3.y };
 	} else if (bm.y > am.y) {

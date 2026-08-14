@@ -2,9 +2,9 @@ import { Link } from "@tanstack/react-router";
 import type * as React from "react";
 
 import {
+	Caption,
 	Demo,
 	Doc,
-	Mono,
 	SpecRow,
 	SpecTable,
 } from "#/components/design/demo.tsx";
@@ -50,10 +50,10 @@ const COLS_MODULES = "9rem 5.5rem 1fr";
 /**
  * A name that has to be typed back exactly: a package, a path, a command.
  *
- * `Mono` is the annotation register and it uppercases, which is right for a
- * label and wrong for anything a reader will copy — `@TANSTACK/REACT-ROUTER`
- * installs nothing. Same family, same size, without the transform and without the
- * tracking that only earns its keep on capitals.
+ * `Caption` is for labels and annotates with the sans; this is the one place
+ * monospace survives, because a reader copies these back verbatim and
+ * `@TANSTACK/REACT-ROUTER` uppercased installs nothing. The family the
+ * annotations have left, kept at text size, neither uppercased nor tracked.
  */
 function Ident({ children }: { children: React.ReactNode }) {
 	return (
@@ -102,7 +102,7 @@ export function StackDoc() {
 				<SpecTable cols={COLS_LAYERS} headers={["layer", "what", "where"]}>
 					{LAYERS.map(([layer, what, where]) => (
 						<SpecRow key={layer} cols={COLS_LAYERS}>
-							<Mono className="text-foreground">{layer}</Mono>
+							<Caption className="text-foreground">{layer}</Caption>
 							<span className="text-[0.8125rem] text-foreground">{what}</span>
 							<span className="text-[0.8125rem] text-muted-foreground">
 								{where}
@@ -272,7 +272,7 @@ export function BackendDoc() {
 					{MODULES.map(([module, reach, what]) => (
 						<SpecRow key={module} cols={COLS_MODULES}>
 							<Ident>{module}</Ident>
-							<Mono>{reach}</Mono>
+							<Caption>{reach}</Caption>
 							<span className="text-[0.8125rem] text-muted-foreground">
 								{what}
 							</span>

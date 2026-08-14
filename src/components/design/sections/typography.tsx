@@ -1,5 +1,5 @@
 import { APP } from "#/app.config.ts";
-import { Demo, Doc, Mono, Narrow, Note } from "#/components/design/demo.tsx";
+import { Caption, Demo, Doc, Narrow, Note } from "#/components/design/demo.tsx";
 import { Input } from "#/components/ui/input.tsx";
 import { Label } from "#/components/ui/label.tsx";
 
@@ -24,8 +24,8 @@ const FAMILIES = [
 		name: "System monospace",
 		sample: "font-mono",
 		weights: "system stack",
-		yes: "Catalog navigation, group headings, token names, pixel values.",
-		no: "No product text, ever.",
+		yes: "Code, and identifiers a reader copies back — paths, package names, table fields.",
+		no: "No navigation, no labels, no body text.",
 	},
 ];
 
@@ -92,9 +92,10 @@ export function TypographyDoc() {
 						IP address leak. Monospace: system stack, no download.
 						<br />
 						<br />
-						<b>Boundary</b> — what a reader reads goes in the sans, what
-						comments on what they see goes in the mono. Hence block titles in
-						the sans and the sidebar in the mono.
+						<b>Boundary</b> — what a reader reads goes in the sans, and
+						monospace is reserved for what they copy back verbatim: a package
+						name, a path, a field. Labels and annotations wear the sans too, in
+						the kit's own register.
 						<br />
 						<br />
 						<b>Product digits</b> — sans, plus <code>tabular-nums</code>. Never
@@ -106,7 +107,7 @@ export function TypographyDoc() {
 					<div key={f.token} className="flex flex-col gap-1">
 						<div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
 							<span className={`text-[1.3125rem] ${f.sample}`}>{f.name}</span>
-							<Mono>{f.token}</Mono>
+							<Caption>{f.token}</Caption>
 							<span className="text-[0.75rem] text-muted-foreground">
 								{f.weights}
 							</span>
@@ -144,13 +145,13 @@ export function TypographyDoc() {
 			>
 				{WEIGHTS.map(([w, cls, role]) => (
 					<div key={w} className="flex items-baseline gap-4">
-						<Mono className="w-10 shrink-0" data-numeric>
+						<Caption className="w-10 shrink-0" data-numeric>
 							{w}
-						</Mono>
+						</Caption>
 						<span className={`w-40 shrink-0 text-[1.0625rem] ${cls}`}>
 							{APP.name}
 						</span>
-						<Mono>{role}</Mono>
+						<Caption>{role}</Caption>
 					</div>
 				))}
 			</Demo>
@@ -175,11 +176,11 @@ export function TypographyDoc() {
 						key={`${px}-${role}`}
 						className="flex flex-wrap items-baseline gap-x-4 gap-y-1"
 					>
-						<Mono className="w-10 shrink-0" data-numeric>
+						<Caption className="w-10 shrink-0" data-numeric>
 							{px}
-						</Mono>
+						</Caption>
 						<span className={`min-w-0 flex-1 ${cls}`}>{text}</span>
-						<Mono className="w-40 shrink-0">{role}</Mono>
+						<Caption className="w-40 shrink-0">{role}</Caption>
 					</div>
 				))}
 			</Demo>
@@ -201,20 +202,20 @@ export function TypographyDoc() {
 			>
 				<Narrow>
 					<div className="rounded-md bg-surface-raised p-4">
-						<Mono className="mb-2 block">1.1</Mono>
+						<Caption className="mb-2 block">1.1</Caption>
 						<p className="font-medium text-[1.3125rem] leading-[1.1] tracking-tight">
 							One heading, at the size a screen leads with
 						</p>
 					</div>
 					<div className="rounded-md bg-surface-raised p-4">
-						<Mono className="mb-2 block">1.6</Mono>
+						<Caption className="mb-2 block">1.6</Caption>
 						<p className="text-[0.9375rem] leading-[1.6]">
 							Two or three lines of body copy, set at the size and the leading
 							this direction uses for anything a reader actually reads.
 						</p>
 					</div>
 					<div className="rounded-md bg-surface-raised p-4">
-						<Mono className="mb-2 block">1.1 over three lines</Mono>
+						<Caption className="mb-2 block">1.1 over three lines</Caption>
 						<p className="text-[0.9375rem] leading-[1.1]">
 							Two or three lines of body copy, set at the size and the leading
 							this direction uses for anything a reader actually reads.
@@ -232,7 +233,12 @@ export function TypographyDoc() {
 					<p className="font-medium text-3xl tracking-tight">30 px, -0.025em</p>
 					<p className="font-medium text-3xl">30 px, none</p>
 					<p className="text-[0.9375rem]">15 px, none</p>
-					<Mono className="tracking-[0.09em]">10 px caps, +0.09em</Mono>
+					{/* Two specimens of the caps register, not annotations: they
+					    demonstrate positive tracking on small caps, the one place
+					    tracking earns its keep. */}
+					<span className="font-mono text-[0.625rem] uppercase tracking-[0.09em]">
+						10 px caps, +0.09em
+					</span>
 					<span className="font-mono text-[0.625rem] text-muted-foreground uppercase">
 						10 px caps, none
 					</span>
@@ -256,7 +262,7 @@ export function TypographyDoc() {
 			>
 				<Narrow>
 					<div className="rounded-md bg-surface-raised p-4">
-						<Mono className="mb-2 block">without</Mono>
+						<Caption className="mb-2 block">without</Caption>
 						<div className="flex flex-col gap-1 text-[1.0625rem]">
 							<span>23:59:04</span>
 							<span>11:11:11</span>
@@ -264,7 +270,7 @@ export function TypographyDoc() {
 						</div>
 					</div>
 					<div className="rounded-md bg-surface-raised p-4" data-numeric>
-						<Mono className="mb-2 block">with</Mono>
+						<Caption className="mb-2 block">with</Caption>
 						<div className="flex flex-col gap-1 text-[1.0625rem]">
 							<span>23:59:04</span>
 							<span>11:11:11</span>
@@ -290,7 +296,7 @@ export function TypographyDoc() {
 			>
 				<div className="flex flex-col gap-4">
 					<div>
-						<Mono className="mb-2 block">no cap</Mono>
+						<Caption className="mb-2 block">no cap</Caption>
 						<p className="text-[0.9375rem] leading-[1.6]">
 							One track a day, the same for everyone, and six attempts to read
 							it. The line lasts about one second on the first pass, then two,
@@ -299,7 +305,7 @@ export function TypographyDoc() {
 						</p>
 					</div>
 					<div>
-						<Mono className="mb-2 block">64ch</Mono>
+						<Caption className="mb-2 block">64ch</Caption>
 						<p className="max-w-[64ch] text-[0.9375rem] leading-[1.6]">
 							One track a day, the same for everyone, and six attempts to read
 							it. The line lasts about one second on the first pass, then two,
@@ -326,19 +332,19 @@ export function TypographyDoc() {
 			>
 				<Narrow className="max-w-lg">
 					<div className="rounded-md bg-surface-raised p-4">
-						<Mono className="mb-2 block">without</Mono>
+						<Caption className="mb-2 block">without</Caption>
 						<p className="font-medium text-[1.3125rem] tracking-tight">
 							Today's track is the same one for everybody
 						</p>
 					</div>
 					<div className="rounded-md bg-surface-raised p-4">
-						<Mono className="mb-2 block">balance</Mono>
+						<Caption className="mb-2 block">balance</Caption>
 						<p className="text-balance font-medium text-[1.3125rem] tracking-tight">
 							Today's track is the same one for everybody
 						</p>
 					</div>
 					<div className="rounded-md bg-surface-raised p-4">
-						<Mono className="mb-2 block">pretty</Mono>
+						<Caption className="mb-2 block">pretty</Caption>
 						<p className="text-pretty text-[0.84375rem] text-muted-foreground leading-[1.6]">
 							One game a day, and no button to play again.
 						</p>
@@ -361,14 +367,14 @@ export function TypographyDoc() {
 			>
 				<Narrow>
 					<div className="rounded-md bg-surface-raised p-4">
-						<Mono className="mb-2 block">truncate</Mono>
+						<Caption className="mb-2 block">truncate</Caption>
 						<p className="truncate text-[0.9375rem]">
 							A particularly long label that will never fit in the product's
 							column
 						</p>
 					</div>
 					<div className="rounded-md bg-surface-raised p-4">
-						<Mono className="mb-2 block">line-clamp-2</Mono>
+						<Caption className="mb-2 block">line-clamp-2</Caption>
 						<p className="line-clamp-2 text-[0.9375rem]">
 							A particularly long label that will never fit in the product's
 							column, and that keeps going well beyond what two lines can hold.
@@ -429,11 +435,9 @@ export function TypographyDoc() {
 							key={nom}
 							className="flex flex-wrap items-baseline gap-x-4 gap-y-1"
 						>
-							<Mono className="w-24 shrink-0">{nom}</Mono>
+							<Caption className="w-24 shrink-0">{nom}</Caption>
 							<span className="min-w-0 flex-1 text-[0.9375rem]">{exemple}</span>
-							<span className="font-mono text-[0.6875rem] text-muted-foreground">
-								{regle}
-							</span>
+							<Caption>{regle}</Caption>
 						</div>
 					))}
 				</Narrow>
